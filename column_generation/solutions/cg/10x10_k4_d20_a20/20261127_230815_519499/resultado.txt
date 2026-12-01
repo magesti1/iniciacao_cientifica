@@ -1,0 +1,40 @@
+Método: cg
+Grade: 10 x 10
+Pontos do campo: 56 | Pontos de estrada: 44
+Número de voos informado (K): 4
+Limite de arcos/visitas (maxVoos): 20
+Limite de distância (maxDistancia): 20
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: True
+Sincronização durante voo: True
+Penalidade de cobertura: 500000
+Penalidade de balanço: 10000
+Iterações: 187
+Colunas únicas: 1270
+Tempo CG: 2727.518 s
+Encerramento CG: Ausência de colunas negativas certificada
+Objetivo LP penalizado: 58.94736842105262
+Artificiais: 0.0
+Relaxação sem artificiais certificada (tolerância numérica): True
+Status mestre binário: 2
+Tempo mestre binário: 16.027 s
+Objetivo inteiro restrito: 82.89292222699217
+Limite inferior do mestre restrito: 82.89292222699217
+Gap do mestre restrito: 0.0
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K, recarga e conectividade global não são impostos pelo mestre de CG original.
+
+ROTAS (O = depósito artificial, não é uma coordenada física)
+Voo 1: O -> 30 -> 31 -> 21 -> 22 -> 23 -> 33 -> 43 -> 44 -> 54 -> 53 -> 52 -> 51 -> 61 -> 62 -> 72 -> 73 -> 74 -> 84 -> 83 -> 82 -> 92 -> O | custo 20.000000
+Voo 2: O -> 91 -> 81 -> 71 -> 63 -> 64 -> 34 -> 24 -> 14 -> 13 -> 12 -> 11 -> 21 -> 32 -> 42 -> 41 -> 30 -> O | custo 19.064495
+Voo 3: O -> 92 -> 81 -> 71 -> 91 -> O | custo 4.414214
+Voo 4: O -> 39 -> 38 -> 48 -> 57 -> 58 -> 59 -> O | custo 5.414214
+Voo 5: O -> 59 -> 58 -> 57 -> 56 -> 46 -> 36 -> 26 -> 16 -> 17 -> 18 -> 28 -> 27 -> 37 -> 47 -> 48 -> 49 -> O | custo 15.000000
+Voo 6: O -> 49 -> 48 -> 58 -> 68 -> 78 -> 88 -> 87 -> 86 -> 76 -> 77 -> 67 -> 66 -> 56 -> 57 -> 47 -> 37 -> 27 -> 28 -> 38 -> 39 -> O | custo 19.000000
+Cobertura: 56/56
+Custo dos arcos dos voos: 82.892922
+Circuitos de encontros: 2
+Circuito 1: 30 -> 92 -> 91 -> 30
+Circuito 2: 39 -> 59 -> 49 -> 39
+ATENÇÃO: circuitos desconexos; transições adicionais do caminhão não foram modeladas.
