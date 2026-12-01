@@ -1,2 +1,0 @@
-gurobipy>=10.0
-matplotlib>=3.7

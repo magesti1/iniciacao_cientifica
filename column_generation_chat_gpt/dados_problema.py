@@ -23,18 +23,23 @@ def isRua(n, largura, altura):
 class DadosProblema:
     """Uma instância. K indexa os voos sucessivos de um único drone.
 
-    maxDistancia: orçamento de distância usado na geração de colunas.
+    maxDistancia / tempoMaximoDeVoo: orçamentos usados na geração de colunas.
     maxVoos: limite de arcos no modelo direto e de visitas no gerador
     enumerativo, conforme as respectivas formulações originais.
     """
 
     def __init__(self, larguraGrid, alturaGrid, totalRotas, maxDistancia,
                  firstSolution=True, alpha=2, T_c=1, *, maxVoos=None,
-                 geometria_corrigida=False):
+                 geometria_corrigida=False, velocidadeDrone=330,
+                 velocidadeTrator=150, tempoMaximoDeVoo=60,
+                 escalaGrid=1000):
         if min(larguraGrid, alturaGrid, totalRotas) < 1:
             raise ValueError('Largura, altura e número de rotas devem ser positivos.')
         if maxDistancia <= 0 or alpha < 0 or T_c < 0:
             raise ValueError('Distância deve ser positiva; alpha e T_c não negativos.')
+        if min(velocidadeDrone, velocidadeTrator, tempoMaximoDeVoo, escalaGrid) <= 0:
+            raise ValueError('Velocidades, tempo máximo e escala devem ser positivos.')
+
         self.largura = larguraGrid
         self.altura = alturaGrid
         self.totalRotas = totalRotas
@@ -42,10 +47,18 @@ class DadosProblema:
         self.maxVoos = int(maxDistancia) if maxVoos is None else maxVoos
         if not isinstance(self.maxVoos, int) or self.maxVoos < 1:
             raise ValueError('maxVoos deve ser um inteiro positivo.')
+
         self.firstSolution = firstSolution
         self.alpha = alpha
         self.T_c = T_c
         self.geometria_corrigida = geometria_corrigida
+
+        # Parâmetros de velocidade, tempo e escala (1000 m = 1 km)
+        self.escalaGrid = escalaGrid              # 1000 m entre pontos adjacentes
+        self.velocidadeDrone = velocidadeDrone    # 330 m/min
+        self.velocidadeTrator = velocidadeTrator  # 150 m/min
+        self.tempoMaximoDeVoo = tempoMaximoDeVoo  # 60 min
+
         self.K = range(totalRotas)
         self.totalPontos = larguraGrid * alturaGrid
         self.depot = self.totalPontos
@@ -53,7 +66,9 @@ class DadosProblema:
         self._ruas = set(self.R)
         self.V = [n for n in range(self.totalPontos) if n not in self._ruas]
         self.nodes = self.R + self.V + [self.depot]
+
         self.dists = self.calcularDistancias()
+        self.tempos = self.calcularTempos()
         self.rotas = {}
 
     @property
@@ -94,6 +109,25 @@ class DadosProblema:
         meio = self.largura // 2
         return dx + min(yi + yj, 2 * borda_y - yi - yj,
                         abs(yi - meio) + abs(yj - meio))
+
+    def calcularTempos(self):
+        return {(i, j): self.tempo(i, j) for i in self.nodes for j in self.nodes}
+
+    def tempo(self, i, j):
+        if i == j:
+            return 0.0
+        if self.depot in (i, j):
+            outro = j if i == self.depot else i
+            return 0.0 if outro in self._ruas else 1_000_000.0
+
+        dist_metros = self.distancia(i, j) * self.escalaGrid
+
+        # Se pelo menos um ponto não for rua, o deslocamento é feito pelo drone
+        if i not in self._ruas or j not in self._ruas:
+            return dist_metros / self.velocidadeDrone
+
+        # Caso contrário, ambos são ruas e o deslocamento é feito pelo trator
+        return dist_metros / self.velocidadeTrator
 
 
 # Compatibilidade com o nome original.

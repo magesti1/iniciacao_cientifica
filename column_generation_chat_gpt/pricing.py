@@ -40,16 +40,18 @@ def subtourelim(model, where):
 def resolver_subproblema(dados, custos, pi, sigma=None, *, sincronizar_voo=True,
                         limite_tempo=120, max_solucoes=100, log=False):
     R, V, O, nos = dados.R, dados.V, dados.depot, dados.nodes
+    pi = pi or {}
     sigma = sigma or {}
     arcos = [(i, j) for i in nos for j in nos if i != j]
     with Model('subproblema') as model:
         x = model.addVars(arcos, vtype=GRB.BINARY, name='x')
-        dist = model.addVar(lb=0, name='distTotal')
+        #dist = model.addVar(lb=0, name='distTotal')
+        tempo = model.addVar(lb=0, ub=dados.tempoMaximoDeVoo, name='tempoTotal')
         model.Params.OutputFlag = int(log)
         model.Params.LazyConstraints = 1
         model.Params.TimeLimit = limite_tempo
         model.Params.PoolSolutions = max_solucoes
-        model.setObjective(dist - quicksum(pi[i] * x.sum('*', i) for i in V)
+        model.setObjective(tempo - quicksum(pi[i] * x.sum('*', i) for i in V)
                            - quicksum(sigma.get(i, 0) * (x[O, i] - x[i, O]) for i in R),
                            GRB.MINIMIZE)
 
@@ -59,18 +61,13 @@ def resolver_subproblema(dados, custos, pi, sigma=None, *, sincronizar_voo=True,
         for i in nos:
             model.addConstr(x.sum('*', i) == x.sum(i, '*'), name=f'balanco[{i}]')
             model.addConstr(x.sum('*', i) <= 1, name=f'grau[{i}]')
-        model.addConstr(dist == quicksum(custos[i, j] * x[i, j] for i, j in arcos), name='def_dist_total')
-        model.addConstr(dist <= dados.maxDistancia, name='limite_max_dist')
+        model.addConstr(tempo >= quicksum(dados.tempos[i, j] * x[i, j] for i,j in arcos), name='tempo_drone')
         if sincronizar_voo:
             for i in R:
-                for j in R:
-                    if i != j:
-                        model.addConstr(dist >= dados.alpha * custos[i, j] * (x[O, i] + x[j, O] - 1),
-                                        name=f'sincronizacao[{i},{j}]')
+                for i_prime in R:
+                    if i != i_prime:
+                        model.addConstr(tempo >= dados.tempos[i, i_prime] - 2*dados.tempoMaximoDeVoo*(2 - x[O, i] - x[i_prime, O]))
         # Restrição original, inclusive os pares envolvendo O.
-        for i, j in arcos:
-            if i < j:
-                model.addConstr(x[i, j] + x[j, i] <= 1, name=f'anti_par[{i},{j}]')
         model._vars, model._nos, model._depot = x, nos, O
         model.optimize(subtourelim)
         status = model.Status
@@ -87,7 +84,7 @@ def resolver_subproblema(dados, custos, pi, sigma=None, *, sincronizar_voo=True,
             if model.PoolObjVal >= -EPS:
                 continue
             arcos_ativos = [(i, j) for i, j in arcos if x[i, j].Xn > 0.5]
-            rota = extrair_rota(arcos_ativos, O, custos)
+            rota = extrair_rota(arcos_ativos, O, dados.tempos, custo_total=tempo.Xn)
             if rota.custo_reduzido(pi, sigma) < -EPS:
                 rotas[rota.nos] = rota
         return ResultadoPricing(list(rotas.values()), status, melhor, limite)

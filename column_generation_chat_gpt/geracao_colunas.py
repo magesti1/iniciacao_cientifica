@@ -22,7 +22,7 @@ class ConfiguracaoCG:
 
 
 COM_BALANCO = ConfiguracaoCG()
-SEM_BALANCO = replace(COM_BALANCO, balancear=False, penalidade_cobertura=50,
+SEM_BALANCO = replace(COM_BALANCO, balancear=False, penalidade_cobertura=50000,
                       tempo_mestre=600, tempo_pricing=60)
 
 

@@ -7,7 +7,7 @@ from dados_problema import getCoords
 
 def pasta_experimento(base, dados, metodo):
     identificador = (f'{dados.largura}x{dados.altura}_k{dados.totalRotas}'
-                     f'_d{dados.maxDistancia}_a{dados.maxVoos}')
+                     f'_t{dados.tempoMaximoDeVoo}')
     pasta = Path(base) / metodo / identificador / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     pasta.mkdir(parents=True, exist_ok=False)
     return pasta
@@ -18,7 +18,7 @@ def _cabecalho(dados, metodo):
             f'Pontos do campo: {len(dados.V)} | Pontos de estrada: {len(dados.R)}',
             f'Número de voos informado (K): {dados.totalRotas}',
             f'Limite de arcos/visitas (maxVoos): {dados.maxVoos}',
-            f'Limite de distância (maxDistancia): {dados.maxDistancia}',
+            f'Limite de tempo (tempoMaximoDeVoo): {dados.tempoMaximoDeVoo}',
             f'Alpha: {dados.alpha} | T_c: {dados.T_c}',
             f'Geometria corrigida: {dados.geometria_corrigida}']
 

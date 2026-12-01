@@ -12,7 +12,7 @@ def calculateDist(p1, p2, largura):
 def recalcuteDists(dadosProblema):
     """Copia a matriz; O–campo recebe distância Manhattan à rua mais próxima."""
     dados = dadosProblema
-    matriz = dados.dists.copy()
+    matriz = dados.tempos.copy()
     for p in dados.V:
         linha, coluna = getCoords(p, dados.largura)
         dist = min(linha, dados.altura - 1 - linha, coluna,

@@ -28,7 +28,7 @@ class Rota:
                 - sigma.get(self.inicio, 0) + sigma.get(self.fim, 0))
 
 
-def extrair_rota(arcos, deposito, custos):
+def extrair_rota(arcos, deposito, custos, custo_total=None):
     """Consome todos os arcos selecionados; admite revisitas à rua.
 
     O modelo direto pode ter grau > 1 na rua. Hierholzer evita perder
@@ -53,7 +53,8 @@ def extrair_rota(arcos, deposito, custos):
         raise ValueError('Arcos não formam um único circuito pelo depósito.')
     if sorted(zip(caminho, caminho[1:])) != sorted(arcos):
         raise ValueError('Arcos sem conservação de fluxo.')
-    return Rota(tuple(caminho[1:-1]), sum(custos[i, j] for i, j in arcos))
+    custo = sum(custos[i, j] for i, j in arcos) if custo_total is None else custo_total 
+    return Rota(tuple(caminho[1:-1]), custo)
 
 
 def subtour(successor_map, nodes):
