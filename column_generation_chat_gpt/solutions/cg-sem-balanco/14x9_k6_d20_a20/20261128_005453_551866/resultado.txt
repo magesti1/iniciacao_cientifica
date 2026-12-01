@@ -1,0 +1,37 @@
+Método: cg-sem-balanco
+Grade: 14 x 9
+Pontos do campo: 77 | Pontos de estrada: 49
+Número de voos informado (K): 6
+Limite de arcos/visitas (maxVoos): 20
+Limite de distância (maxDistancia): 20
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: False
+Sincronização durante voo: True
+Penalidade de cobertura: 50
+Penalidade de balanço: 10000
+Iterações: 116
+Colunas únicas: 564
+Tempo CG: 3544.083 s
+Encerramento CG: Ausência de colunas negativas certificada
+Objetivo LP penalizado: 81.05263157894737
+Artificiais: 0.0
+Relaxação sem artificiais certificada (tolerância numérica): True
+Status mestre binário: 2
+Tempo mestre binário: 16.788 s
+Objetivo inteiro restrito: 104.48528137423857
+Limite inferior do mestre restrito: 104.48528137423855
+Gap do mestre restrito: 0.0
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K, recarga e conectividade global não são impostos pelo mestre de CG original.
+
+ROTAS (O = depósito artificial, não é uma coordenada física)
+Voo 1: O -> 42 -> 43 -> 29 -> 30 -> 16 -> 17 -> 31 -> 32 -> 33 -> 47 -> 61 -> 75 -> 74 -> 73 -> 59 -> 58 -> 57 -> 71 -> 85 -> 99 -> 98 -> O | custo 20.000000
+Voo 2: O -> 105 -> 106 -> 104 -> 103 -> 102 -> 101 -> 100 -> 86 -> 72 -> 87 -> 88 -> 89 -> 90 -> 76 -> 62 -> 48 -> 34 -> 20 -> 6 -> O | custo 19.414214
+Voo 3: O -> 123 -> 109 -> 108 -> 122 -> O | custo 3.000000
+Voo 4: O -> 2 -> 16 -> 15 -> 1 -> O | custo 3.000000
+Voo 5: O -> 105 -> 106 -> 92 -> 93 -> 79 -> 78 -> 76 -> 62 -> 61 -> 60 -> 46 -> 45 -> 44 -> 30 -> 16 -> 17 -> 18 -> 19 -> 20 -> 21 -> O | custo 20.000000
+Voo 6: O -> 121 -> 107 -> 94 -> 95 -> 81 -> 80 -> 66 -> 65 -> 64 -> 50 -> 36 -> 37 -> 38 -> 53 -> 68 -> 82 -> 96 -> 110 -> 97 -> O | custo 19.656854
+Voo 7: O -> 10 -> 24 -> 23 -> 22 -> 36 -> 50 -> 64 -> 65 -> 51 -> 52 -> 66 -> 67 -> 53 -> 39 -> 38 -> 25 -> 26 -> 40 -> 54 -> 55 -> O | custo 19.414214
+Cobertura: 77/77
+Custo dos arcos dos voos: 104.485281
