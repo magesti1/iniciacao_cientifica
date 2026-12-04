@@ -1,0 +1,36 @@
+Método: cg-sem-balanco
+Modo: distancia | Unidade: unidades de grade
+Distância máxima CG: 15
+Velocidades (m/min): drone=330, trator=150 | escala (m): 1000
+Grade: 8 x 8
+Pontos do campo: 30 | Pontos de estrada: 34
+Número de voos informado (K): 2
+Limite de arcos/visitas (maxVoos): 15
+Limite de tempo (tempoMaximoDeVoo): 60
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: False
+Sincronização durante voo: True
+Penalidade de cobertura: 50000
+Penalidade de balanço: 10000
+Iterações: 42
+Colunas únicas: 225
+Tempo CG: 200.266 s
+Encerramento CG: Pricing sem nova coluna negativa, mas sem prova de otimalidade
+Objetivo LP penalizado: 33.430478798922834
+Artificiais: 0.0
+Relaxação sem artificiais certificada (tolerância numérica): False
+Status mestre binário: 2
+Tempo mestre binário: 0.018 s
+Objetivo inteiro restrito: 35.650281539872886
+Limite inferior do mestre restrito: 35.650281539872886
+Gap do mestre restrito: 0.0
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K, recarga e conectividade global não são impostos pelo mestre de CG original.
+
+ROTAS (O = depósito artificial, não é uma coordenada física)
+Voo 1: O -> 48 -> 49 -> 50 -> 51 -> 43 -> 42 -> 41 -> 33 -> 34 -> 35 -> 27 -> 19 -> 18 -> 26 -> 25 -> 24 -> O | custo 15.000000
+Voo 2: O -> 6 -> 14 -> 22 -> 30 -> 13 -> 21 -> 29 -> 37 -> 38 -> 46 -> 45 -> 53 -> 54 -> 55 -> O | custo 14.236068
+Voo 3: O -> 3 -> 11 -> 18 -> 17 -> 9 -> 10 -> 2 -> O | custo 6.414214
+Cobertura: 30/30
+Custo das operações: 35.650282

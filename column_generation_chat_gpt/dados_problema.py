@@ -32,7 +32,10 @@ class DadosProblema:
                  firstSolution=True, alpha=2, T_c=1, *, maxVoos=None,
                  geometria_corrigida=False, velocidadeDrone=330,
                  velocidadeTrator=150, tempoMaximoDeVoo=60,
-                 escalaGrid=1000):
+                 escalaGrid=1000, modo="tempo"):
+        if modo not in ("distancia", "tempo"):
+            raise ValueError("Modo deve ser distancia ou tempo.")
+        self.modo = modo
         if min(larguraGrid, alturaGrid, totalRotas) < 1:
             raise ValueError('Largura, altura e número de rotas devem ser positivos.')
         if maxDistancia <= 0 or alpha < 0 or T_c < 0:
@@ -68,22 +71,13 @@ class DadosProblema:
         self.nodes = self.R + self.V + [self.depot]
 
         self.dists = self.calcularDistancias()
-
-        self.distsDrone = self.calcularDistanciasDrone()
-
-        self.temposDrone = {
-            (i, j): self.distsDrone[i, j] * self.escalaGrid
-                    / self.velocidadeDrone
-            for i in self.nodes
-            for j in self.nodes
-        }
-
-        self.temposTrator = {
-            (i, j): self.dists[i, j] * self.escalaGrid
-                    / self.velocidadeTrator
-            for i in self.R
-            for j in self.R
-        }
+        self.tempos = self.calcularTempos()
+        # O modo legado preserva a matriz de distâncias original.
+        self.temposDrone = {(i, j): self.distancia_drone(i, j) * self.escalaGrid / self.velocidadeDrone
+                            for i in self.nodes for j in self.nodes}
+        self.temposTrator = {(i, j): self.dists[i, j] * self.escalaGrid / self.velocidadeTrator
+                             for i in self.R for j in self.R}
+        self.rotas = {}
 
     @property
     def arcos(self):
@@ -124,6 +118,36 @@ class DadosProblema:
         return dx + min(yi + yj, 2 * borda_y - yi - yj,
                         abs(yi - meio) + abs(yj - meio))
 
+    def distancia_drone(self, i, j):
+        if i == j or self.depot in (i, j):
+            return self.dists[i, j]
+        xi, yi = getCoords(i, self.largura)
+        xj, yj = getCoords(j, self.largura)
+        return hypot(xi - xj, yi - yj)
+
+    @property
+    def custos_voo(self):
+        return self.dists if self.modo == 'distancia' else self.temposDrone
+
+    @property
+    def limite_voo(self):
+        return self.maxDistancia if self.modo == 'distancia' else self.tempoMaximoDeVoo
+
+    @property
+    def unidade(self):
+        return 'unidades de grade' if self.modo == 'distancia' else 'min'
+
+    def custo_trator(self, i, j):
+        if self.modo == 'distancia':
+            return self.alpha * self.dists[i, j]
+        return self.temposTrator[i, j]
+
+    def custo_operacao(self, nos, sincronizar=True):
+        voo = sum(self.custos_voo[i, j] for i, j in zip(nos, nos[1:]))
+        if self.modo == 'tempo' and sincronizar:
+            return max(voo, self.custo_trator(nos[0], nos[-1]))
+        return voo
+
     def calcularTempos(self):
         return {(i, j): self.tempo(i, j) for i in self.nodes for j in self.nodes}
 
@@ -142,26 +166,6 @@ class DadosProblema:
 
         # Caso contrário, ambos são ruas e o deslocamento é feito pelo trator
         return dist_metros / self.velocidadeTrator
-
-    def calcularDistanciasDrone(self):
-        distancias = {}
-
-        for i in self.nodes:
-            for j in self.nodes:
-
-                if self.depot in (i, j):
-                    distancias[i, j] = 0.0
-
-                else:
-                    xi, yi = getCoords(i, self.largura)
-                    xj, yj = getCoords(j, self.largura)
-
-                    distancias[i, j] = hypot(
-                        xi - xj,
-                        yi - yj
-                    )
-
-        return distancias
 
 
 # Compatibilidade com o nome original.

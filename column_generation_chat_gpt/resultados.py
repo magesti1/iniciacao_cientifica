@@ -7,14 +7,16 @@ from dados_problema import getCoords
 
 def pasta_experimento(base, dados, metodo):
     identificador = (f'{dados.largura}x{dados.altura}_k{dados.totalRotas}'
-                     f'_t{dados.tempoMaximoDeVoo}')
+                     f'_{dados.modo}_{dados.limite_voo}')
     pasta = Path(base) / metodo / identificador / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     pasta.mkdir(parents=True, exist_ok=False)
     return pasta
 
 
 def _cabecalho(dados, metodo):
-    return [f'Método: {metodo}', f'Grade: {dados.largura} x {dados.altura}',
+    return [f'Método: {metodo}', f'Modo: {dados.modo} | Unidade: {dados.unidade}',
+            f'Distância máxima CG: {dados.maxDistancia}',
+            f'Velocidades (m/min): drone={dados.velocidadeDrone}, trator={dados.velocidadeTrator} | escala (m): {dados.escalaGrid}', f'Grade: {dados.largura} x {dados.altura}',
             f'Pontos do campo: {len(dados.V)} | Pontos de estrada: {len(dados.R)}',
             f'Número de voos informado (K): {dados.totalRotas}',
             f'Limite de arcos/visitas (maxVoos): {dados.maxVoos}',
@@ -32,7 +34,7 @@ def _detalhar_rotas(dados, rotas):
         linhas.append(f'Voo {k}: O -> {sequencia} -> O | custo {rota.custo:.6f}')
     faltam = set(dados.V) - cobertos
     linhas.append(f'Cobertura: {len(dados.V) - len(faltam)}/{len(dados.V)}')
-    linhas.append(f'Custo dos arcos dos voos: {sum(r.custo for r in rotas):.6f}')
+    linhas.append(f'Custo das operações: {sum(r.custo for r in rotas):.6f}')
     if faltam:
         linhas.append(f'Pontos não cobertos: {sorted(faltam)}')
     return linhas

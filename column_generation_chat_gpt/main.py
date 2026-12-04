@@ -58,6 +58,11 @@ def criar_parser():
     parser.add_argument('--metodo', choices=['cg', 'cg-sem-balanco', 'cg-sem-sync', 'direto', 'enumerar'], default='cg')
     parser.add_argument('--instancia', nargs=4, type=int, metavar=('LARGURA', 'ALTURA', 'K', 'DISTANCIA'))
     parser.add_argument('--max-voos', type=int, help='Limite de arcos/visitas; por padrão usa o quarto número.')
+    parser.add_argument('--modo', choices=['distancia', 'tempo'], default='tempo')
+    parser.add_argument('--velocidade-drone', type=float, default=330, help='m/min')
+    parser.add_argument('--velocidade-trator', type=float, default=150, help='m/min')
+    parser.add_argument('--tempo-maximo-voo', type=float, default=60, help='min')
+    parser.add_argument('--escala-grid', type=float, default=1000, help='metros por célula')
     parser.add_argument('--alpha', type=float, default=2)
     parser.add_argument('--recarga', type=float, default=1)
     parser.add_argument('--geometria-corrigida', action='store_true')
@@ -81,7 +86,10 @@ def main():
 
     def rodar(numeros):
         dados = DadosProblema(*numeros, alpha=args.alpha, T_c=args.recarga,
-                              maxVoos=args.max_voos, geometria_corrigida=args.geometria_corrigida)
+                              maxVoos=args.max_voos, geometria_corrigida=args.geometria_corrigida,
+                              modo=args.modo, velocidadeDrone=args.velocidade_drone,
+                              velocidadeTrator=args.velocidade_trator,
+                              tempoMaximoDeVoo=args.tempo_maximo_voo, escalaGrid=args.escala_grid)
         executar(dados, args)
 
     if args.instancia:

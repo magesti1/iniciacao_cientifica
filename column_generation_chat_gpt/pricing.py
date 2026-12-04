@@ -37,7 +37,7 @@ def subtourelim(model, where):
             model.cbLazy(saida >= visita)
 
 
-def resolver_subproblema(dados, pi, sigma=None, *, sincronizar_voo=True,
+def resolver_subproblema(dados, custos, pi, sigma=None, *, sincronizar_voo=True,
                         limite_tempo=120, max_solucoes=100, log=False):
     R, V, O, nos = dados.R, dados.V, dados.depot, dados.nodes
     pi = pi or {}
@@ -45,13 +45,12 @@ def resolver_subproblema(dados, pi, sigma=None, *, sincronizar_voo=True,
     arcos = [(i, j) for i in nos for j in nos if i != j]
     with Model('subproblema') as model:
         x = model.addVars(arcos, vtype=GRB.BINARY, name='x')
-        #dist = model.addVar(lb=0, name='distTotal')
-        tempo = model.addVar(lb=0, ub=dados.tempoMaximoDeVoo, name='tempoTotal')
+        total = model.addVar(lb=0, ub=dados.limite_voo, name='custoTotal')
         model.Params.OutputFlag = int(log)
         model.Params.LazyConstraints = 1
         model.Params.TimeLimit = limite_tempo
         model.Params.PoolSolutions = max_solucoes
-        model.setObjective(tempo - quicksum(pi[i] * x.sum('*', i) for i in V)
+        model.setObjective(total - quicksum(pi[i] * x.sum('*', i) for i in V)
                            - quicksum(sigma.get(i, 0) * (x[O, i] - x[i, O]) for i in R),
                            GRB.MINIMIZE)
 
@@ -61,27 +60,22 @@ def resolver_subproblema(dados, pi, sigma=None, *, sincronizar_voo=True,
         for i in nos:
             model.addConstr(x.sum('*', i) == x.sum(i, '*'), name=f'balanco[{i}]')
             model.addConstr(x.sum('*', i) <= 1, name=f'grau[{i}]')
-        tempo_drone = quicksum(
-        dados.temposDrone[i, j] * x[i, j]
-        for i, j in arcos
-        )
-
-        model.addConstr(
-            tempo >= tempo_drone,
-            name='tempo_drone'
-        )
-
-
+        voo = quicksum(custos[i, j] * x[i, j] for i, j in arcos)
+        if dados.modo == 'distancia':
+            # Modelo original: distância real, não um máximo entre os veículos.
+            model.addConstr(total == voo, name='distancia_drone')
+            for i, j in arcos:
+                if i < j:
+                    model.addConstr(x[i, j] + x[j, i] <= 1)
+        else:
+            model.addConstr(total >= voo, name='tempo_drone')
         if sincronizar_voo:
             for i in R:
-                for i_prime in R:
-                    if i != i_prime:
-                        model.addConstr(
-                            tempo >=
-                            dados.temposTrator[i, i_prime]
-                            * (x[O, i] + x[i_prime, O] - 1)
-                        )
-        # Restrição original, inclusive os pares envolvendo O.
+                for j in R:
+                    if i != j:
+                        model.addConstr(total >= dados.custo_trator(i, j) *
+                                        (x[O, i] + x[j, O] - 1),
+                                        name=f'sincronizacao[{i},{j}]')
         model._vars, model._nos, model._depot = x, nos, O
         model.optimize(subtourelim)
         status = model.Status
@@ -95,22 +89,9 @@ def resolver_subproblema(dados, pi, sigma=None, *, sincronizar_voo=True,
         rotas = {}
         for k in range(model.SolCount):
             model.Params.SolutionNumber = k
-            if model.PoolObjVal >= -EPS:
-                continue
             arcos_ativos = [(i, j) for i, j in arcos if x[i, j].Xn > 0.5]
-            rota = extrair_rota(arcos_ativos, O, dados.temposDrone)
-            tempo_drone = rota.custo
-
-            tempo_trator = dados.temposTrator[rota.inicio, rota.fim]
-
-            custo = tempo_drone
-
-            if sincronizar_voo:
-                custo = max(tempo_drone, tempo_trator)
-
-
-            rota = Rota(rota.nos, custo)
-
+            rota = extrair_rota(arcos_ativos, O, custos)
+            rota = Rota(rota.nos, dados.custo_operacao(rota.nos, sincronizar_voo))
             if rota.custo_reduzido(pi, sigma) < -EPS:
                 rotas[rota.nos] = rota
         return ResultadoPricing(list(rotas.values()), status, melhor, limite)

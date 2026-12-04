@@ -1,0 +1,42 @@
+Método: cg
+Modo: distancia | Unidade: unidades de grade
+Distância máxima CG: 5
+Velocidades (m/min): drone=330, trator=150 | escala (m): 1000
+Grade: 6 x 6
+Pontos do campo: 12 | Pontos de estrada: 24
+Número de voos informado (K): 2
+Limite de arcos/visitas (maxVoos): 5
+Limite de tempo (tempoMaximoDeVoo): 60
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: True
+Sincronização durante voo: True
+Penalidade de cobertura: 500000
+Penalidade de balanço: 10000
+Iterações: 31
+Colunas únicas: 82
+Tempo CG: 14.115 s
+Encerramento CG: Ausência de colunas negativas certificada
+Objetivo LP penalizado: 16.0
+Artificiais: 0.0
+Relaxação sem artificiais certificada (tolerância numérica): True
+Status mestre binário: 2
+Tempo mestre binário: 0.005 s
+Objetivo inteiro restrito: 20.82842712474619
+Limite inferior do mestre restrito: 20.82842712474619
+Gap do mestre restrito: 0.0
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K, recarga e conectividade global não são impostos pelo mestre de CG original.
+
+ROTAS (O = depósito artificial, não é uma coordenada física)
+Voo 1: O -> 2 -> 8 -> 14 -> 13 -> 7 -> 1 -> O | custo 5.000000
+Voo 2: O -> 27 -> 28 -> 22 -> 16 -> 15 -> O | custo 4.000000
+Voo 3: O -> 21 -> 20 -> 19 -> 25 -> 26 -> 27 -> O | custo 5.000000
+Voo 4: O -> 1 -> 7 -> 2 -> O | custo 2.414214
+Voo 5: O -> 15 -> 10 -> 16 -> 22 -> 21 -> O | custo 4.414214
+Cobertura: 12/12
+Custo das operações: 20.828427
+Circuitos de encontros: 2
+Circuito 1: 2 -> 1 -> 2
+Circuito 2: 27 -> 15 -> 21 -> 27
+ATENÇÃO: circuitos desconexos; transições adicionais do caminhão não foram modeladas.

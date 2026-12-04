@@ -2,7 +2,6 @@
 from dataclasses import dataclass, replace
 from time import perf_counter
 from gurobipy import GRB
-from generateRoutes import recalcuteDists
 from mestre import criar_mestre, adicionar_coluna, criar_mestre_binario
 from pricing import EPS, resolver_subproblema
 from rotas import Rota
@@ -60,6 +59,7 @@ def gerar_colunas(dados, config=COM_BALANCO):
             or min(config.tempo_mestre, config.tempo_pricing, config.max_iteracoes, config.max_solucoes) <= 0):
         raise ValueError('Penalidades, limites e quantidades devem ser positivos.')
     inicio = perf_counter()
+    custos = dados.custos_voo
     rotas, vars_y, vistas = [], [], set()
     valores, objetivo, artificiais = [], None, None
     convergiu = False
@@ -79,7 +79,7 @@ def gerar_colunas(dados, config=COM_BALANCO):
             artificiais = sum(var.X for var in vars_art)
             pi = {i: restr.Pi for i, restr in cobertura.items()}
             sigma = {i: restr.Pi for i, restr in balanco.items()}
-            pricing = resolver_subproblema(dados, pi, sigma,
+            pricing = resolver_subproblema(dados, custos, pi, sigma,
                        sincronizar_voo=config.sincronizar_voo, limite_tempo=config.tempo_pricing,
                        max_solucoes=config.max_solucoes, log=config.log_solver)
             novas = [rota for rota in pricing.rotas if rota.nos not in vistas]

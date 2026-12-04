@@ -18,15 +18,16 @@ def criar_modelo(dados, *, depot_estrito=False):
     """Cria o modelo sem resolver; mantém cobertura exata e limite de arcos."""
     model = Model('Drone_Routing_Aligned')
     R, V, K, O = dados.R, dados.V, dados.K, dados.depot
-    nos, d, D = dados.nodes, dados.dists, dados.maxVoos
+    nos, d, D = dados.nodes, dados.custos_voo, dados.maxVoos
+    if dados.modo == "tempo":
+        depot_estrito = True
     arcos = dados.arcos
     pares = [(i, j) for i in nos for j in nos if i != j]
     x = model.addVars(arcos, vtype=GRB.BINARY, name='x')
     f = model.addVars(arcos, vtype=GRB.CONTINUOUS, name='f')
     y = model.addVars(R, R, K[:-1], name='y')
     dist = model.addVars(K, name='total_drone_dist')
-    model.setObjective(quicksum(d[i, j] * x[i, j, k] for i, j, k in arcos)
-                       + quicksum(y.values()), GRB.MINIMIZE)
+    model.setObjective(quicksum(dist[k] for k in K) + quicksum(y.values()), GRB.MINIMIZE)
 
     # 1–4. Limite de arcos, lançamento, recolhimento e balanço.
     for k in K:
@@ -38,8 +39,12 @@ def criar_modelo(dados, *, depot_estrito=False):
         model.addConstr(quicksum(x[j, O, k] for j in R) == 1, name=f'retorno_rua[{k}]')
         for i in V + R:
             model.addConstr(x.sum('*', i, k) == x.sum(i, '*', k), name=f'balanco[{i},{k}]')
-        model.addConstr(dist[k] == quicksum(d[i, j] * x[i, j, k] for i, j in pares),
-                        name=f'calc_total_drone_dist_k_{k}')
+        voo = quicksum(d[i, j] * x[i, j, k] for i, j in pares)
+        if dados.modo == 'distancia':
+            model.addConstr(dist[k] == voo, name=f'distancia[{k}]')
+        else:
+            model.addConstr(dist[k] >= voo, name=f'tempo_drone[{k}]')
+            model.addConstr(dist[k] <= dados.tempoMaximoDeVoo, name=f'autonomia[{k}]')
 
     # 5. Cada ponto de campo é coberto exatamente uma vez.
     for i in V:
@@ -53,7 +58,7 @@ def criar_modelo(dados, *, depot_estrito=False):
                 if i == j:
                     continue
                 z = _ativar_conjuncao(model, x[O, i, k], x[j, O, k], f'premise_k{k}_i{i}_iprime{j}')
-                model.addConstr(dist[k] >= dados.alpha * d[i, j] * z,
+                model.addConstr(dist[k] >= dados.custo_trator(i, j) * z,
                                 name=f'tractor_min_time_k{k}_i{i}_iprime{j}')
 
     # 7. Fluxo de uma mercadoria: elimina subciclos desconectados.
@@ -69,7 +74,7 @@ def criar_modelo(dados, *, depot_estrito=False):
         for i in R:
             for j in R:
                 z = _ativar_conjuncao(model, x[i, O, k], x[O, j, k + 1], f'trans_k{k}_i{i}_ip{j}')
-                intervalo = max(dados.alpha * d[i, j], dados.T_c)
+                intervalo = max(dados.custo_trator(i, j), dados.T_c)
                 model.addConstr(y[i, j, k] >= intervalo * z, name=f'y_gap_min_k{k}_i{i}_ip{j}')
     return model, x
 
@@ -77,7 +82,7 @@ def criar_modelo(dados, *, depot_estrito=False):
 def runModel(dadosProblema, *, arquivo_start='solucao_inicial.sol', limite_tempo=None, log=True, depot_estrito=False):
     dados = dadosProblema
     model, x = criar_modelo(dados, depot_estrito=depot_estrito)
-    model._depot_estrito = depot_estrito
+    model._depot_estrito = depot_estrito or dados.modo == "tempo"
     model.Params.TimeLimit = (120 if dados.firstSolution else 300) if limite_tempo is None else limite_tempo
     model.Params.OutputFlag = int(log)
     model.update()
@@ -97,7 +102,9 @@ def extrair_rotas_direto(dados, model, x):
     for (i, j, k), var in x.items():
         if var.X > 0.5:
             arcos_voos[k].append((i, j))
-    return [extrair_rota(arcos_voos[k], dados.depot, dados.dists) for k in dados.K]
+    from rotas import Rota
+    rotas = [extrair_rota(arcos_voos[k], dados.depot, dados.custos_voo) for k in dados.K]
+    return [Rota(r.nos, dados.custo_operacao(r.nos)) for r in rotas]
 
 
 # Funções antigas delegam para o módulo comum de exportação.

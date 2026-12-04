@@ -12,11 +12,13 @@ def calculateDist(p1, p2, largura):
 def recalcuteDists(dadosProblema):
     """Copia a matriz; O–campo recebe distância Manhattan à rua mais próxima."""
     dados = dadosProblema
-    matriz = dados.tempos.copy()
+    matriz = dados.custos_voo.copy()
     for p in dados.V:
         linha, coluna = getCoords(p, dados.largura)
         dist = min(linha, dados.altura - 1 - linha, coluna,
                    dados.largura - 1 - coluna, abs(coluna - dados.largura // 2))
+        if dados.modo == 'tempo':
+            dist *= dados.escalaGrid / dados.velocidadeDrone
         matriz[p, dados.depot] = matriz[dados.depot, p] = dist
     return matriz
 
@@ -50,6 +52,8 @@ def geraRotas(dadosProblema, *, max_solucoes=2000, limite_tempo=None, log=False)
         model.addConstr(x.sum(O, '*') == 1)
         model.addConstr(x.sum('*', O) == 1)
         model.addConstr(visitas <= dados.maxVoos)
+        if dados.modo == "tempo":
+            model.addConstr(gp.quicksum(custos[i, j] * x[i, j] for i, j in arcos) <= dados.tempoMaximoDeVoo)
         model.addConstr(f.sum(O, '*') == visitas)
         for i in V:
             model.addConstr(x.sum('*', i) == x.sum(i, '*'))
