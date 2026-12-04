@@ -37,7 +37,7 @@ def subtourelim(model, where):
             model.cbLazy(saida >= visita)
 
 
-def resolver_subproblema(dados, custos, pi, sigma=None, *, sincronizar_voo=True,
+def resolver_subproblema(dados, pi, sigma=None, *, sincronizar_voo=True,
                         limite_tempo=120, max_solucoes=100, log=False):
     R, V, O, nos = dados.R, dados.V, dados.depot, dados.nodes
     pi = pi or {}
@@ -61,12 +61,26 @@ def resolver_subproblema(dados, custos, pi, sigma=None, *, sincronizar_voo=True,
         for i in nos:
             model.addConstr(x.sum('*', i) == x.sum(i, '*'), name=f'balanco[{i}]')
             model.addConstr(x.sum('*', i) <= 1, name=f'grau[{i}]')
-        model.addConstr(tempo >= quicksum(dados.tempos[i, j] * x[i, j] for i,j in arcos), name='tempo_drone')
+        tempo_drone = quicksum(
+        dados.temposDrone[i, j] * x[i, j]
+        for i, j in arcos
+        )
+
+        model.addConstr(
+            tempo >= tempo_drone,
+            name='tempo_drone'
+        )
+
+
         if sincronizar_voo:
             for i in R:
                 for i_prime in R:
                     if i != i_prime:
-                        model.addConstr(tempo >= dados.tempos[i, i_prime] - 2*dados.tempoMaximoDeVoo*(2 - x[O, i] - x[i_prime, O]))
+                        model.addConstr(
+                            tempo >=
+                            dados.temposTrator[i, i_prime]
+                            * (x[O, i] + x[i_prime, O] - 1)
+                        )
         # Restrição original, inclusive os pares envolvendo O.
         model._vars, model._nos, model._depot = x, nos, O
         model.optimize(subtourelim)
@@ -84,7 +98,19 @@ def resolver_subproblema(dados, custos, pi, sigma=None, *, sincronizar_voo=True,
             if model.PoolObjVal >= -EPS:
                 continue
             arcos_ativos = [(i, j) for i, j in arcos if x[i, j].Xn > 0.5]
-            rota = extrair_rota(arcos_ativos, O, dados.tempos, custo_total=tempo.Xn)
+            rota = extrair_rota(arcos_ativos, O, dados.temposDrone)
+            tempo_drone = rota.custo
+
+            tempo_trator = dados.temposTrator[rota.inicio, rota.fim]
+
+            custo = tempo_drone
+
+            if sincronizar_voo:
+                custo = max(tempo_drone, tempo_trator)
+
+
+            rota = Rota(rota.nos, custo)
+
             if rota.custo_reduzido(pi, sigma) < -EPS:
                 rotas[rota.nos] = rota
         return ResultadoPricing(list(rotas.values()), status, melhor, limite)

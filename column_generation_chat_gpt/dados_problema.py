@@ -68,8 +68,22 @@ class DadosProblema:
         self.nodes = self.R + self.V + [self.depot]
 
         self.dists = self.calcularDistancias()
-        self.tempos = self.calcularTempos()
-        self.rotas = {}
+
+        self.distsDrone = self.calcularDistanciasDrone()
+
+        self.temposDrone = {
+            (i, j): self.distsDrone[i, j] * self.escalaGrid
+                    / self.velocidadeDrone
+            for i in self.nodes
+            for j in self.nodes
+        }
+
+        self.temposTrator = {
+            (i, j): self.dists[i, j] * self.escalaGrid
+                    / self.velocidadeTrator
+            for i in self.R
+            for j in self.R
+        }
 
     @property
     def arcos(self):
@@ -128,6 +142,26 @@ class DadosProblema:
 
         # Caso contrário, ambos são ruas e o deslocamento é feito pelo trator
         return dist_metros / self.velocidadeTrator
+
+    def calcularDistanciasDrone(self):
+        distancias = {}
+
+        for i in self.nodes:
+            for j in self.nodes:
+
+                if self.depot in (i, j):
+                    distancias[i, j] = 0.0
+
+                else:
+                    xi, yi = getCoords(i, self.largura)
+                    xj, yj = getCoords(j, self.largura)
+
+                    distancias[i, j] = hypot(
+                        xi - xj,
+                        yi - yj
+                    )
+
+        return distancias
 
 
 # Compatibilidade com o nome original.
