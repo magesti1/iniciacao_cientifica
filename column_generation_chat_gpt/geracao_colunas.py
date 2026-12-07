@@ -2,7 +2,8 @@
 from dataclasses import dataclass, replace
 from time import perf_counter
 from gurobipy import GRB
-from mestre import criar_mestre, adicionar_coluna, criar_mestre_binario
+from mestre import criar_mestre, adicionar_coluna, criar_mestre_binario, eliminar_subciclos_mestre
+from ordenacao import extrair_ordem
 from pricing import EPS, resolver_subproblema
 from rotas import Rota
 
@@ -18,6 +19,7 @@ class ConfiguracaoCG:
     max_solucoes: int = 100
     max_iteracoes: int = 10000
     log_solver: bool = False
+    ordenar_mestre: bool = True
 
 
 COM_BALANCO = ConfiguracaoCG()
@@ -52,6 +54,8 @@ class ResultadoInteiro:
     limite: float | None
     gap: float | None
     tempo: float
+    ordem: list[int] | None = None
+    custo_transicoes: float | None = None
 
 
 def gerar_colunas(dados, config=COM_BALANCO):
@@ -122,16 +126,28 @@ def resolver_mestre_binario(dados, resultado):
     inicio = perf_counter()
     config = resultado.config
     model, y = criar_mestre_binario(dados, resultado.rotas, balancear=config.balancear,
-                                    limite_tempo=config.tempo_mestre, log=config.log_solver)
+                                    limite_tempo=config.tempo_mestre, log=config.log_solver,
+                                    ordenar=config.ordenar_mestre)
     with model:
-        model.optimize()
+        if config.ordenar_mestre:
+            model.optimize(eliminar_subciclos_mestre)
+        else:
+            model.optimize()
         objetivo = model.ObjVal if model.SolCount else None
         selecionadas = [resultado.rotas[r] for r in y if y[r].X > 0.5] if model.SolCount else []
+        ordem, custo_transicoes = None, None
+        if model.SolCount and config.ordenar_mestre:
+            ativos = [a for a, var in model._x_rotas.items() if var.X > 0.5]
+            ordem = extrair_ordem(ativos, [r for r in y if y[r].X > 0.5])
+            selecionadas = [resultado.rotas[r] for r in ordem]
+            custo_transicoes = sum(model._custos_conexoes[a] for a in ativos)
         limite = model.ObjBound if model.IsMIP and model.Status in (GRB.OPTIMAL, GRB.TIME_LIMIT) else None
         gap = model.MIPGap if model.IsMIP and model.SolCount else None
         saida = ResultadoInteiro(resultado, model.Status, objetivo, selecionadas,
-                                  limite, gap, perf_counter() - inicio)
+                                  limite, gap, perf_counter() - inicio, ordem, custo_transicoes)
     print(f'Mestre binário restrito | Status {saida.status} | Custo {saida.objetivo}')
+    if saida.ordem is not None:
+        print(f'Ordem das rotas: {saida.ordem} | Custo entre voos: {saida.custo_transicoes:.6f}')
     for rota in selecionadas:
         print(f'{rota.nos} | custo {rota.custo:.6f}')
     return saida

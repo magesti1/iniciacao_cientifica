@@ -1,0 +1,44 @@
+Método: cg-sem-balanco
+Modo: distancia | Unidade: unidades de grade
+Distância máxima CG: 20
+Velocidades (m/min): drone=330, trator=150 | escala (m): 1000
+Grade: 10 x 10
+Pontos do campo: 56 | Pontos de estrada: 44
+Número de voos informado (K): 4
+Limite de arcos/visitas (maxVoos): 20
+Limite de tempo (tempoMaximoDeVoo): 60
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: False
+Sincronização durante voo: True
+Penalidade de cobertura: 50000
+Penalidade de balanço: 10000
+Iterações: 102
+Colunas únicas: 618
+Tempo CG: 1884.510 s
+Encerramento CG: Ausência de colunas negativas certificada
+Objetivo LP penalizado: 58.94736842105261
+Artificiais: 0.0
+Relaxação sem artificiais certificada (tolerância numérica): True
+Status mestre binário: 9
+Tempo mestre binário: 602.709 s
+Objetivo inteiro restrito: 79.41421356237309
+Limite inferior do mestre restrito: 61.77080925584161
+Gap do mestre restrito: 0.2221693512418163
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K e recarga não são impostos pelo mestre de CG.
+Ordenação no mestre binário: True
+
+ROTAS (O = depósito artificial, não é uma coordenada física)
+Voo 1: O -> 85 -> 84 -> 83 -> 73 -> 72 -> 82 -> 81 -> 71 -> 61 -> 62 -> 52 -> 42 -> 32 -> 22 -> 12 -> 13 -> 14 -> 24 -> 34 -> 44 -> 45 -> O | custo 20.000000
+Voo 2: O -> 45 -> 46 -> 36 -> 37 -> 27 -> 26 -> 16 -> 17 -> 18 -> 28 -> 38 -> 48 -> 47 -> 57 -> 56 -> 66 -> 67 -> 77 -> 87 -> 88 -> 98 -> O | custo 20.000000
+Voo 3: O -> 98 -> 88 -> 78 -> 68 -> 58 -> 57 -> 47 -> 46 -> 56 -> 66 -> 76 -> 86 -> 85 -> 84 -> 74 -> 73 -> 63 -> 62 -> 61 -> 71 -> 70 -> O | custo 20.000000
+Voo 4: O -> 70 -> 71 -> 61 -> 51 -> 41 -> 31 -> 21 -> 11 -> 12 -> 22 -> 23 -> 33 -> 43 -> 53 -> 54 -> 64 -> 73 -> 72 -> 82 -> 92 -> O | custo 19.414214
+Cobertura: 56/56
+Custo das operações: 79.414214
+Ordem das colunas (índices a partir de zero): [613, 580, 423, 390]
+Custo entre voos: 0.000000 unidades de grade
+Transição 45 -> 45: 0.000000
+Transição 98 -> 98: 0.000000
+Transição 70 -> 70: 0.000000
+Início e fim livres; depósito fictício tem custo zero.

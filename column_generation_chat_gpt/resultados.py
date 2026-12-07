@@ -127,10 +127,17 @@ def exportar_cg(dados, inteiro, base, *, metodo):
                f'Limite inferior do mestre restrito: {inteiro.limite}',
                f'Gap do mestre restrito: {inteiro.gap}',
                'O mestre binário usa somente as colunas geradas; não é Branch-and-Price.',
-               'K, recarga e conectividade global não são impostos pelo mestre de CG original.']
+               'K e recarga não são impostos pelo mestre de CG.',
+               f'Ordenação no mestre binário: {cg.config.ordenar_mestre}']
     if inteiro.objetivo is not None:
         linhas += _detalhar_rotas(dados, inteiro.selecionadas)
-        if cg.config.balancear:
+        if inteiro.ordem is not None:
+            linhas.append(f'Ordem das colunas (índices a partir de zero): {inteiro.ordem}')
+            linhas.append(f'Custo entre voos: {inteiro.custo_transicoes:.6f} {dados.unidade}')
+            for r, s in zip(inteiro.selecionadas, inteiro.selecionadas[1:]):
+                linhas.append(f'Transição {r.fim} -> {s.inicio}: {dados.custo_trator(r.fim, s.inicio):.6f}')
+            linhas.append('Início e fim livres; depósito fictício tem custo zero.')
+        elif cg.config.balancear:
             circuitos = ordenar_rotas_balanceadas(inteiro.selecionadas)
             if circuitos is not None:
                 linhas.append(f'Circuitos de encontros: {len(circuitos)}')

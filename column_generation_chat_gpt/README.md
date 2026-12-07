@@ -23,3 +23,27 @@ python main.py --metodo cg --modo tempo --instancia 12 12 2 20 --velocidade-dron
 ## Verificação
 
 `python -m unittest -v test_modos` (8 testes de dados e CLI); `python -m compileall -q .`. Gurobipy não está instalado no ambiente de preparação: nenhuma otimização foi executada. Recomenda-se comparar o modo distância com o código antigo em instâncias pequenas e testar o modo tempo com log antes de substituir a versão de trabalho.
+
+## Mestre binário com ordenação de voos
+
+Por padrão, a CG permanece inalterada, mas o mestre inteiro seleciona e ordena
+os voos simultaneamente. `x[r,s]` indica que s sucede r. O nó fictício -1
+representa início/fim livres, sem custo de acesso ou retorno físico. Cada voo
+selecionado tem um predecessor e um sucessor; há uma saída e uma entrada no nó
+fictício. Lazy constraints em MIPSOL eliminam ciclos desconectados. A função
+objetivo soma custos dos voos e custos do trator entre voos consecutivos.
+A transição usa `dados.custo_trator(fim, inicio)` (alpha vezes distância no
+modo distância, minutos no modo tempo). Não inclui recarga. O balanço antigo
+por pontos físicos não é imposto no mestre binário ordenado, pois as transições
+permitem encontros em pontos diferentes; a configuração da CG não muda.
+A cobertura continua >= 1 (Set Covering). Nenhuma restrição de K foi adicionada.
+
+Exemplo: `python main.py --metodo cg-sem-balanco --modo tempo --log-solver`.
+Para recuperar o mestre binário anterior, acrescente `--mestre-sem-ordem`.
+Os relatórios informam a sequência das colunas e custos de transição.
+A solução é restrita às colunas geradas; não é Branch-and-Price. Para operação
+fisicamente sincronizada, não desative a sincronização durante os voos.
+
+Validação: 13 testes de funções independentes do Gurobi e compilação Python
+bem-sucedidos. Otimização e callback não executados (gurobipy indisponível).
+Base: pacote ic_dois_modos, não o HEAD do GitHub (acesso indisponível).
