@@ -13,8 +13,8 @@ def executar(dados, args):
         config = COM_BALANCO if args.metodo == 'cg' else SEM_BALANCO
         if args.metodo == 'cg-sem-sync':
             config = replace(config, sincronizar_voo=False)
-        alteracoes = {'log_solver': args.log_solver, 'ordenar_mestre': not args.mestre_sem_ordem}
-        for argumento, campo in [('penalidade', 'penalidade_cobertura'), ('penalidade_balanco', 'penalidade_balanco'),
+        alteracoes = {'log_solver': args.log_solver}
+        for argumento, campo in [('penalidade', 'penalidade_cobertura'),
                                   ('tempo_mestre', 'tempo_mestre'), ('tempo_pricing', 'tempo_pricing'),
                                   ('max_iteracoes', 'max_iteracoes'), ('pool', 'max_solucoes')]:
             valor = getattr(args, argumento)
@@ -68,7 +68,6 @@ def criar_parser():
     parser.add_argument('--geometria-corrigida', action='store_true')
     parser.add_argument('--saida', type=Path, default=Path('solutions'))
     parser.add_argument('--penalidade', type=float)
-    parser.add_argument('--penalidade-balanco', type=float)
     parser.add_argument('--tempo-mestre', type=float)
     parser.add_argument('--tempo-pricing', type=float)
     parser.add_argument('--tempo-inicial', type=float)
@@ -76,7 +75,6 @@ def criar_parser():
     parser.add_argument('--pool', type=int)
     parser.add_argument('--sem-mip-start', action='store_true')
     parser.add_argument('--depot-estrito', action='store_true', help='No modelo direto, proíbe arcos entre O e campo.')
-    parser.add_argument('--mestre-sem-ordem', action='store_true', help='Usa o mestre binário legado sem ordenar voos.')
     parser.add_argument('--log-solver', action='store_true')
     return parser
 

@@ -3,8 +3,17 @@ from gurobipy import Model, GRB, Column, quicksum
 from ordenacao import DEPOSITO, custos_conexoes, ciclos_desconectados
 
 
-def criar_mestre(dados, *, balancear, penalidade_cobertura, penalidade_balanco,
-                 limite_tempo, log=False):
+def _adicionar_fluxo_caminhao(model, dados):
+    nos = [*dados.R, dados.depot]
+    custos = {(i, j): 0 if dados.depot in (i, j) else dados.custo_trator(i, j)
+              for i in nos for j in nos if i != j}
+    x = model.addVars(list(custos), lb=0, obj=custos, vtype=GRB.CONTINUOUS, name='X')
+    model.addConstr(x.sum(dados.depot, '*') == 1, name='saida_deposito')
+    model.addConstr(x.sum('*', dados.depot) == 1, name='entrada_deposito')
+    return x
+
+
+def criar_mestre(dados, *, balancear, penalidade_cobertura, limite_tempo, log=False):
     model = Model('master_problem')
     model.ModelSense = GRB.MINIMIZE
     model.Params.TimeLimit = limite_tempo
@@ -12,15 +21,16 @@ def criar_mestre(dados, *, balancear, penalidade_cobertura, penalidade_balanco,
     mi = model.addVars(dados.V, lb=0, obj=penalidade_cobertura, name='mi')
     cobertura = {i: model.addConstr(mi[i] >= 1, name=f'cover[{i}]') for i in dados.V}
     balanco = {}
-    artificiais = list(mi.values())
+    model._x_caminhao = {}
     if balancear:
-        pos = model.addVars(dados.R, lb=0, obj=penalidade_balanco, name='s_pos')
-        neg = model.addVars(dados.R, lb=0, obj=penalidade_balanco, name='s_neg')
-        balanco = model.addConstrs((pos[i] - neg[i] == 0 for i in dados.R), name='balance')
-        artificiais.extend(pos.values())
-        artificiais.extend(neg.values())
+        x = _adicionar_fluxo_caminhao(model, dados)
+        model._x_caminhao = x
+        # Multiplica a equação por -1 para manter o coeficiente início - fim
+        # das colunas e a convenção de sinal dos duais do pricing.
+        balanco = model.addConstrs(
+            (x.sum('*', i) - x.sum(i, '*') == 0 for i in dados.R), name='balance')
     model.update()
-    return model, cobertura, balanco, artificiais
+    return model, cobertura, balanco, list(mi.values())
 
 
 def adicionar_coluna(model, rota, indice, cobertura, balanco):
@@ -39,35 +49,30 @@ def adicionar_coluna(model, rota, indice, cobertura, balanco):
                         column=Column(coefs, restrs), name=f'y[{indice}]')
 
 
-def criar_mestre_binario(dados, rotas, *, balancear, limite_tempo, log=False, ordenar=True):
+def criar_mestre_binario(dados, rotas, *, limite_tempo, log=False):
     model = Model('master_binary')
     model.Params.TimeLimit = limite_tempo
     model.Params.OutputFlag = int(log)
     indices = range(len(rotas))
+    model.ModelSense = GRB.MINIMIZE
     y = model.addVars(indices, vtype=GRB.BINARY, name='y')
-    model.setObjective(quicksum(rotas[r].custo * y[r] for r in indices), GRB.MINIMIZE)
     for i in dados.V:
         model.addConstr(quicksum(y[r] for r in indices if rotas[r].cobertura(i)) >= 1,
                         name=f'cover[{i}]')
-    if balancear and not ordenar:
-        for i in dados.R:
-            model.addConstr(quicksum(rotas[r].balanco(i) * y[r] for r in indices) == 0,
-                            name=f'balance[{i}]')
-    if ordenar:
-        custos = custos_conexoes(dados, rotas)
-        x = model.addVars(list(custos), vtype=GRB.BINARY, name='x')
-        model.setObjective(quicksum(rotas[r].custo * y[r] for r in indices)
-                           + quicksum(custos[r, s] * x[r, s] for r, s in custos), GRB.MINIMIZE)
-        for r in indices:
-            model.addConstr(x.sum(r, '*') == y[r], name=f'sucessor[{r}]')
-            model.addConstr(x.sum('*', r) == y[r], name=f'predecessor[{r}]')
-        model.addConstr(x.sum(DEPOSITO, '*') == 1, name='primeira_rota')
-        model.addConstr(x.sum('*', DEPOSITO) == 1, name='ultima_rota')
-        model.Params.LazyConstraints = 1
-        model._x_rotas = x
-        model._y_rotas = y
-        model._custos_conexoes = custos
-        model._nos_rotas = set(indices) | {DEPOSITO}
+    custos = custos_conexoes(dados, rotas)
+    x = model.addVars(list(custos), vtype=GRB.BINARY, name='x')
+    model.setObjective(quicksum(rotas[r].custo * y[r] for r in indices)
+                       + quicksum(custos[r, s] * x[r, s] for r, s in custos), GRB.MINIMIZE)
+    for r in indices:
+        model.addConstr(x.sum(r, '*') == y[r], name=f'sucessor[{r}]')
+        model.addConstr(x.sum('*', r) == y[r], name=f'predecessor[{r}]')
+    model.addConstr(x.sum(DEPOSITO, '*') == 1, name='primeira_rota')
+    model.addConstr(x.sum('*', DEPOSITO) == 1, name='ultima_rota')
+    model.Params.LazyConstraints = 1
+    model._x_rotas = x
+    model._y_rotas = y
+    model._custos_conexoes = custos
+    model._nos_rotas = set(indices) | {DEPOSITO}
     return model, y
 
 

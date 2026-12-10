@@ -1,8 +1,10 @@
 """Relatórios e imagens comuns a todos os métodos; não desenha o depósito fictício."""
+from collections import deque
 from datetime import datetime
+from math import hypot
 from pathlib import Path
-from rotas import ordenar_rotas_balanceadas
-from dados_problema import getCoords
+from textwrap import wrap
+from dados_problema import getCoords, isHorizontal, isVertical
 
 
 def pasta_experimento(base, dados, metodo):
@@ -40,14 +42,131 @@ def _detalhar_rotas(dados, rotas):
     return linhas
 
 
-def desenhar_rotas(dados, rotas, caminho, titulo, *, encontros=True):
-    """Mostra os arcos dos voos; não inventa uma trajetória do caminhão."""
+def _vizinhos_da_rua(dados):
+    vizinhos = {no: [] for no in dados.R}
+    for no in vizinhos:
+        linha, coluna = getCoords(no, dados.largura)
+        proximos = []
+        if coluna + 1 < dados.largura and isHorizontal(no, dados.largura, dados.altura):
+            proximos.append(no + 1)
+        if linha + 1 < dados.altura and isVertical(no, dados.largura):
+            proximos.append(no + dados.largura)
+        for proximo in proximos:
+            vizinhos[no].append(proximo)
+            vizinhos[proximo].append(no)
+    return vizinhos
+
+
+def _caminho_na_rua(vizinhos, inicio, fim):
+    """Reconstrói um caminho mínimo na grade física entre os encontros."""
+    fila = deque([inicio])
+    anterior = {inicio: None}
+    while fim not in anterior and fila:
+        atual = fila.popleft()
+        for vizinho in vizinhos[atual]:
+            if vizinho not in anterior:
+                anterior[vizinho] = atual
+                fila.append(vizinho)
+    caminho = [fim]
+    while caminho[-1] != inicio:
+        caminho.append(anterior[caminho[-1]])
+    return caminho[::-1]
+
+
+def _trechos_retos(arcos):
+    """Agrupa ruas consecutivas usadas no mesmo sentido de circulação."""
+    sentidos = {}
+    for i, j in {tuple(sorted(arco)) for arco in arcos}:
+        sentidos[i, j] = ((i, j) in arcos, (j, i) in arcos)
+    for (i, j), sentido in sorted(sentidos.items()):
+        passo = j - i
+        if sentidos.get((i - passo, i)) == sentido:
+            continue
+        fim = j
+        while sentidos.get((fim, fim + passo)) == sentido:
+            fim += passo
+        ida, volta = sentido
+        if ida:
+            yield i, fim
+        if volta:
+            yield fim, i
+
+
+def _intersecao(a, b, c, d):
+    """Detecta cruzamentos e sobreposições, exceto encontros pelas pontas."""
+    def lado(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+    for eixo in (0, 1):
+        if (max(a[eixo], b[eixo]) < min(c[eixo], d[eixo])
+                or max(c[eixo], d[eixo]) < min(a[eixo], b[eixo])):
+            return False
+    ac, ad = lado(a, b, c), lado(a, b, d)
+    ca, cb = lado(c, d, a), lado(c, d, b)
+    if ac == ad == ca == cb == 0:
+        return any(min(max(a[e], b[e]), max(c[e], d[e]))
+                   > max(min(a[e], b[e]), min(c[e], d[e])) for e in (0, 1))
+    return ac * ad < 0 and ca * cb < 0
+
+
+def _curvaturas(segmentos):
+    conflitos = [set() for _ in segmentos]
+    for i, (a, b) in enumerate(segmentos):
+        for j in range(i):
+            if _intersecao(a, b, *segmentos[j]):
+                conflitos[i].add(j)
+                conflitos[j].add(i)
+    faixas = []
+    for i, vizinhos in enumerate(conflitos):
+        usadas = {faixas[j] for j in vizinhos if j < i}
+        faixa = 1
+        while faixa in usadas:
+            faixa = -faixa if faixa > 0 else 1 - faixa
+        faixas.append(faixa if vizinhos else 0)
+    return faixas
+
+
+def desenhar_rotas(dados, rotas, caminho, titulo, *, encontros=True, voos_ordenados=False,
+                   incluir_recarga=False):
+    """Mostra os voos e os deslocamentos do caminhão pela malha viária."""
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib import colormaps
-    fig = Figure(figsize=(10, 8), layout='constrained')
+    from matplotlib.lines import Line2D
+    from matplotlib.patheffects import withStroke
+    from matplotlib.patches import FancyArrowPatch, PathPatch
+    from matplotlib.path import Path as CaminhoGrafico
+    from matplotlib.transforms import offset_copy
+    vizinhos = _vizinhos_da_rua(dados)
+    roteiro = []
+    if encontros:
+        for k, rota in enumerate(rotas, 1):
+            percurso = _caminho_na_rua(vizinhos, rota.inicio, rota.fim)
+            roteiro.append((f'Durante voo {k} · sem drone', percurso, False, rota.custo))
+            if voos_ordenados and k < len(rotas):
+                proximo_inicio = rotas[k].inicio
+                percurso = _caminho_na_rua(vizinhos, rota.fim, proximo_inicio)
+                custo = dados.custo_trator(rota.fim, proximo_inicio)
+                if incluir_recarga:
+                    custo = max(custo, dados.T_c)
+                roteiro.append((f'Após voo {k} · com drone', percurso, True, custo))
+    unidade = 'min' if dados.modo == 'tempo' else 'un. grade'
+    linhas_roteiro = [
+        (f'{etapa} · ' + f'{custo:.2f}'.replace('.', ',') + f' {unidade}',
+         wrap(' → '.join(map(str, percurso)), width=39)
+         if len(percurso) > 1 else [f'Parado no ponto {percurso[0]}'], com_drone)
+        for etapa, percurso, com_drone, custo in roteiro
+    ]
+    altura_roteiro = sum(20 + 14 * len(linhas) for _, linhas, _ in linhas_roteiro)
+    fig = Figure(figsize=(11.5, max(8, (altura_roteiro + 190) / 72)), layout='constrained')
     FigureCanvasAgg(fig)
-    ax = fig.add_subplot()
+    ax, painel = fig.subplots(ncols=2, gridspec_kw={'width_ratios': [2.25, 1]})
+    painel.set_axis_off()
+    posicoes = {i: getCoords(i, dados.largura)[::-1] for i in range(dados.totalPontos)}
+    for i, adjacentes in vizinhos.items():
+        for j in adjacentes:
+            if i < j:
+                ax.plot(*zip(posicoes[i], posicoes[j]), color='#dedede', lw=1.2, zorder=0)
     for grupo, cor, marcador, legenda in [(dados.R, 'black', 'o', 'Estrada (R)'),
                                           (dados.V, '#2563a6', 's', 'Campo (V)')]:
         coords = [getCoords(i, dados.largura) for i in grupo]
@@ -57,24 +176,94 @@ def desenhar_rotas(dados, rotas, caminho, titulo, *, encontros=True):
         l, c = getCoords(i, dados.largura)
         ax.text(c + .08, l + .08, str(i), fontsize=7)
     cores = colormaps['tab20']
+    arcos_voo = []
     for k, rota in enumerate(rotas):
         cor = cores(k % 20)
         for i, j in zip(rota.nos, rota.nos[1:]):
-            li, ci = getCoords(i, dados.largura)
-            lj, cj = getCoords(j, dados.largura)
-            ax.annotate('', xy=(cj, lj), xytext=(ci, li),
-                        arrowprops=dict(arrowstyle='->', color=cor, lw=1.8, alpha=.85,
-                                        linestyle='--' if i in dados.R and j in dados.R else '-'))
+            if i != j:
+                arcos_voo.append((i, j, cor, '--' if i in vizinhos and j in vizinhos else '-'))
         for no, marcador in ([(rota.inicio, '^'), (rota.fim, 'v')] if encontros else []):
             l, c = getCoords(no, dados.largura)
             ax.scatter(c, l, marker=marcador, s=65, facecolors='none', edgecolors=[cor])
     if encontros:
         ax.scatter([], [], marker='^', facecolors='none', edgecolors='gray', label='Lançamento')
         ax.scatter([], [], marker='v', facecolors='none', edgecolors='gray', label='Recolhimento')
+    legenda_caminhao = []
+    arcos_caminhao = []
+    cores_caminhao = {False: '#087ebe', True: '#a3265b'}
+    for com_drone, cor in cores_caminhao.items():
+        estilo = '-' if com_drone else '--'
+        legenda = 'Caminhão com drone' if com_drone else 'Caminhão sem drone'
+        arcos = set()
+        for _, percurso, a_bordo, _ in roteiro:
+            if a_bordo == com_drone:
+                arcos.update(zip(percurso, percurso[1:]))
+        if not arcos:
+            continue
+        arcos_caminhao.extend((i, j, cor, estilo) for i, j in _trechos_retos(arcos))
+        legenda_caminhao.append(Line2D([], [], color=cor, linestyle=estilo, lw=2.4,
+                                       label=legenda))
+    arcos = arcos_voo + arcos_caminhao
+    segmentos = [(posicoes[i], posicoes[j]) for i, j, *_ in arcos]
+    faixas = _curvaturas(segmentos) if encontros else [0] * len(segmentos)
+    for k, ((i, j, cor, estilo), (a, b), faixa) in enumerate(zip(arcos, segmentos, faixas)):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        comprimento = hypot(dx, dy)
+        # A normal usa a mesma orientação para um arco e seu inverso.
+        desvio = (0.24 + 0.12 * (abs(faixa) - 1)) if faixa else 0
+        desvio *= (1 if (faixa > 0) == (i < j) else -1) / comprimento
+        meio = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        controle = (meio[0] - dy * desvio, meio[1] + dx * desvio)
+        curva = CaminhoGrafico([a, controle, b],
+                                [CaminhoGrafico.MOVETO, CaminhoGrafico.CURVE3, CaminhoGrafico.CURVE3])
+        if k < len(arcos_voo):
+            ax.add_patch(FancyArrowPatch(path=curva, arrowstyle='->', mutation_scale=13,
+                                         color=cor, lw=1.8, alpha=.85, linestyle=estilo))
+            continue
+        ax.add_patch(PathPatch(curva, fill=False, edgecolor=cor, linestyle=estilo, lw=2.4, zorder=3))
+        if faixa:
+            # A seta fica depois do meio no sentido da viagem, separando ida e volta.
+            t = .65
+            centro = tuple((1 - t)**2 * p + 2 * t * (1 - t) * q + t**2 * r
+                           for p, q, r in zip(a, controle, b))
+            dx, dy = (2 * ((1 - t) * (q - p) + t * (r - q))
+                      for p, q, r in zip(a, controle, b))
+        else:
+            # Posiciona a seta entre dois pontos da rua.
+            posicao = (int(comprimento / 2) + .5) / comprimento
+            centro = (a[0] + posicao * dx, a[1] + posicao * dy)
+        norma = hypot(dx, dy)
+        # As linhas da grade crescem para baixo, mas os pontos da tela crescem para cima.
+        dx, dy = 8 * dx / norma, -8 * dy / norma
+        ax.annotate('', xy=centro, xytext=centro,
+                    xycoords=offset_copy(ax.transData, fig, x=dx, y=dy, units='points'),
+                    textcoords=offset_copy(ax.transData, fig, x=-dx, y=-dy, units='points'),
+                    arrowprops=dict(arrowstyle='-|>', color=cor, lw=1.8, mutation_scale=16,
+                                    path_effects=[withStroke(linewidth=3.8, foreground='white')],
+                                    shrinkA=0, shrinkB=0),
+                    zorder=4)
     ax.set(title=titulo, xlabel='Coluna', ylabel='Linha', aspect='equal')
     ax.invert_yaxis()
     ax.grid(alpha=.2, linestyle=':')
-    ax.legend(loc='upper left', bbox_to_anchor=(1, 1))
+    itens, _ = ax.get_legend_handles_labels()
+    itens.append(Line2D([], [], color='gray', lw=1.8, label='Voos do drone (cores variadas)'))
+    painel.legend(handles=itens + legenda_caminhao, loc='upper left', borderaxespad=0, fontsize=9)
+    if linhas_roteiro:
+        y = -(22 + 14 * (len(itens) + len(legenda_caminhao)))
+        titulo_roteiro = 'Roteiro do caminhão' if voos_ordenados else 'Caminhão por voo'
+        painel.annotate(titulo_roteiro, (0, 1), xycoords='axes fraction', xytext=(0, y),
+                        textcoords='offset points', fontsize=12, fontweight='bold', va='top')
+        y -= 21
+        for etapa, linhas, com_drone in linhas_roteiro:
+            painel.annotate(etapa, (0, 1), xycoords='axes fraction', xytext=(0, y),
+                            textcoords='offset points', color=cores_caminhao[com_drone],
+                            fontsize=9, fontweight='bold', va='top')
+            y -= 13
+            for linha in linhas:
+                painel.annotate(linha, (0, 1), xycoords='axes fraction', xytext=(0, y),
+                                textcoords='offset points', fontsize=9, va='top')
+                y -= 14
+            y -= 7
     fig.savefig(caminho, dpi=200, bbox_inches='tight')
 
 
@@ -105,7 +294,8 @@ def exportar_direto(dados, model, x, pasta, *, texto=True, imagem=True):
     if texto:
         (pasta / 'resultado.txt').write_text('\n'.join(linhas) + '\n', encoding='utf-8')
     if imagem and rotas:
-        desenhar_rotas(dados, rotas, pasta / 'rotas.png', 'Modelo direto — arcos dos voos')
+        desenhar_rotas(dados, rotas, pasta / 'rotas.png', 'Modelo direto — drone e caminhão',
+                       voos_ordenados=True, incluir_recarga=True)
     return pasta
 
 
@@ -116,7 +306,6 @@ def exportar_cg(dados, inteiro, base, *, metodo):
     linhas += [f'Balanço no mestre: {cg.config.balancear}',
                f'Sincronização durante voo: {cg.config.sincronizar_voo}',
                f'Penalidade de cobertura: {cg.config.penalidade_cobertura}',
-               f'Penalidade de balanço: {cg.config.penalidade_balanco}',
                f'Iterações: {cg.iteracoes}', f'Colunas únicas: {len(cg.rotas)}',
                f'Tempo CG: {cg.tempo:.3f} s', f'Encerramento CG: {cg.motivo}',
                f'Objetivo LP penalizado: {cg.objetivo}', f'Artificiais: {cg.artificiais}',
@@ -127,8 +316,13 @@ def exportar_cg(dados, inteiro, base, *, metodo):
                f'Limite inferior do mestre restrito: {inteiro.limite}',
                f'Gap do mestre restrito: {inteiro.gap}',
                'O mestre binário usa somente as colunas geradas; não é Branch-and-Price.',
-               'K e recarga não são impostos pelo mestre de CG.',
-               f'Ordenação no mestre binário: {cg.config.ordenar_mestre}']
+               'K e recarga não são impostos pelo mestre de CG.']
+    if cg.fluxo_caminhao is not None:
+        linhas.append('\nARCOS X DO MESTRE RELAXADO (valores positivos)')
+        for (i, j), valor in sorted(cg.fluxo_caminhao.items()):
+            origem = 'O' if i == dados.depot else str(i)
+            destino = 'O' if j == dados.depot else str(j)
+            linhas.append(f'X[{origem},{destino}] = {valor:.12g}')
     if inteiro.objetivo is not None:
         linhas += _detalhar_rotas(dados, inteiro.selecionadas)
         if inteiro.ordem is not None:
@@ -137,15 +331,9 @@ def exportar_cg(dados, inteiro, base, *, metodo):
             for r, s in zip(inteiro.selecionadas, inteiro.selecionadas[1:]):
                 linhas.append(f'Transição {r.fim} -> {s.inicio}: {dados.custo_trator(r.fim, s.inicio):.6f}')
             linhas.append('Início e fim livres; depósito fictício tem custo zero.')
-        elif cg.config.balancear:
-            circuitos = ordenar_rotas_balanceadas(inteiro.selecionadas)
-            if circuitos is not None:
-                linhas.append(f'Circuitos de encontros: {len(circuitos)}')
-                for k, circuito in enumerate(circuitos, 1):
-                    linhas.append(f'Circuito {k}: ' + ' -> '.join(map(str, [r.inicio for r in circuito] + [circuito[-1].fim])))
-                if len(circuitos) > 1:
-                    linhas.append('ATENÇÃO: circuitos desconexos; transições adicionais do caminhão não foram modeladas.')
-        desenhar_rotas(dados, inteiro.selecionadas, pasta / 'rotas.png', 'Geração de colunas — arcos selecionados')
+        desenhar_rotas(dados, inteiro.selecionadas, pasta / 'rotas.png',
+                       'Geração de colunas — drone e caminhão',
+                       voos_ordenados=inteiro.ordem is not None)
     else:
         linhas.append('Nenhuma solução inteira encontrada no conjunto restrito de colunas.')
     (pasta / 'resultado.txt').write_text('\n'.join(linhas) + '\n', encoding='utf-8')

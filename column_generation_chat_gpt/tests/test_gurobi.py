@@ -35,7 +35,7 @@ class TestGurobi(unittest.TestCase):
         from geracao_colunas import COM_BALANCO, SEM_BALANCO, gerar_colunas, resolver_mestre_binario
         for config in [COM_BALANCO, SEM_BALANCO, replace(SEM_BALANCO, sincronizar_voo=False)]:
             with self.subTest(config=config):
-                d = DadosProblema(4, 3, 1, 4, alpha=0)
+                d = DadosProblema(4, 3, 1, 4, alpha=0, modo='distancia')
                 resultado = gerar_colunas(d, replace(config, tempo_mestre=30, tempo_pricing=30))
                 self.assertTrue(resultado.relaxacao_original_certificada)
                 self.assertAlmostEqual(resultado.objetivo, 2, places=5)
@@ -43,8 +43,46 @@ class TestGurobi(unittest.TestCase):
                 inteiro = resolver_mestre_binario(d, resultado)
                 self.assertIsNotNone(inteiro.objetivo)
                 self.assertEqual(set(d.V), {i for r in inteiro.selecionadas for i in r.nos} & set(d.V))
-                if config.balancear:
-                    self.assertTrue(all(sum(r.balanco(i) for r in inteiro.selecionadas) == 0 for i in d.R))
+                self.assertIsNotNone(inteiro.ordem)
+
+    def test_fluxo_caminhao_no_mestre_relaxado_com_balanco(self):
+        from mestre import adicionar_coluna, criar_mestre
+        from rotas import Rota
+
+        dados = DadosProblema(5, 3, 2, 10, modo='distancia', alpha=2)
+        rotas = [Rota((0, 6, 4), 3), Rota((0, 8, 4), 4)]
+        lp, cobertura, balanco, artificiais = criar_mestre(
+            dados, balancear=True, penalidade_cobertura=100, limite_tempo=30)
+        with lp:
+            lp.optimize()
+            self.assertEqual(lp.Status, gp.GRB.OPTIMAL)
+            self.assertAlmostEqual(sum(var.X for var in artificiais), 2)
+            y = [adicionar_coluna(lp, r, k, cobertura, balanco) for k, r in enumerate(rotas)]
+            lp.optimize()
+            self.assertEqual(lp.Status, gp.GRB.OPTIMAL)
+            self.assertAlmostEqual(lp.ObjVal, 15)
+            self.assertEqual(lp.getVarByName('X[0,4]').VType, gp.GRB.CONTINUOUS)
+            pi = {i: restr.Pi for i, restr in cobertura.items()}
+            sigma = {i: restr.Pi for i, restr in balanco.items()}
+            for r, var in zip(rotas, y):
+                self.assertAlmostEqual(var.RC, r.custo_reduzido(pi, sigma))
+
+    def test_mestre_binario_conecta_todos_os_voos_nos_dois_metodos(self):
+        from geracao_colunas import COM_BALANCO, SEM_BALANCO, ResultadoCG, resolver_mestre_binario
+        from rotas import Rota
+
+        dados = DadosProblema(7, 3, 3, 20, modo='distancia', alpha=2)
+        # Sem cortes, os voos em 6 poderiam formar um ciclo separado, de custo zero.
+        rotas = [Rota((0, 8, 9, 0), 1), Rota((6, 11, 6), 1), Rota((6, 12, 6), 1)]
+        for config in (COM_BALANCO, SEM_BALANCO):
+            with self.subTest(balancear=config.balancear):
+                cg = ResultadoCG(dados, replace(config, tempo_mestre=30), rotas, [],
+                                 None, None, 0, '', False, 0)
+                inteiro = resolver_mestre_binario(dados, cg)
+                self.assertEqual(inteiro.status, gp.GRB.OPTIMAL)
+                self.assertEqual(sorted(inteiro.ordem), [0, 1, 2])
+                self.assertAlmostEqual(inteiro.custo_transicoes, 12)
+                self.assertAlmostEqual(inteiro.objetivo, 15)
 
     def test_pricing_sem_coluna(self):
         from pricing import resolver_subproblema

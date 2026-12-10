@@ -1,0 +1,56 @@
+Método: cg
+Modo: distancia | Unidade: unidades de grade
+Distância máxima CG: 10
+Velocidades (m/min): drone=330, trator=150 | escala (m): 1000
+Grade: 7 x 7
+Pontos do campo: 20 | Pontos de estrada: 29
+Número de voos informado (K): 2
+Limite de arcos/visitas (maxVoos): 10
+Limite de tempo (tempoMaximoDeVoo): 60
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: True
+Sincronização durante voo: True
+Penalidade de cobertura: 500000
+Iterações: 33
+Colunas únicas: 134
+Tempo CG: 35.327 s
+Encerramento CG: Ausência de colunas negativas certificada
+Objetivo LP penalizado: 22.222222222222214
+Artificiais: 0.0
+Relaxação sem artificiais certificada (tolerância numérica): True
+Status mestre binário: 2
+Tempo mestre binário: 2.648 s
+Objetivo inteiro restrito: 27.0
+Limite inferior do mestre restrito: 27.00000000000003
+Gap do mestre restrito: 0.0
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K e recarga não são impostos pelo mestre de CG.
+
+ARCOS X DO MESTRE RELAXADO (valores positivos)
+X[5,O] = 0.222222222222
+X[10,O] = 0.0555555555556
+X[21,O] = 0.111111111111
+X[34,O] = 0.222222222222
+X[41,O] = 0.111111111111
+X[45,O] = 0.277777777778
+X[O,1] = 0.111111111111
+X[O,2] = 0.0555555555556
+X[O,7] = 0.111111111111
+X[O,13] = 0.111111111111
+X[O,20] = 0.111111111111
+X[O,45] = 0.277777777778
+X[O,46] = 0.111111111111
+X[O,47] = 0.111111111111
+
+ROTAS (O = depósito artificial, não é uma coordenada física)
+Voo 1: O -> 5 -> 12 -> 19 -> 26 -> 33 -> 40 -> 39 -> 32 -> 25 -> 18 -> 17 -> O | custo 10.000000
+Voo 2: O -> 17 -> 18 -> 11 -> 9 -> 10 -> O | custo 5.000000
+Voo 3: O -> 17 -> 16 -> 23 -> 30 -> 37 -> 36 -> 29 -> 22 -> 15 -> 8 -> 1 -> O | custo 10.000000
+Cobertura: 20/20
+Custo das operações: 25.000000
+Ordem das colunas (índices a partir de zero): [0, 27, 6]
+Custo entre voos: 2.000000 unidades de grade
+Transição 17 -> 17: 0.000000
+Transição 10 -> 17: 2.000000
+Início e fim livres; depósito fictício tem custo zero.

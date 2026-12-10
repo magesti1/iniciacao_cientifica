@@ -1,0 +1,43 @@
+Método: cg
+Modo: distancia | Unidade: unidades de grade
+Distância máxima CG: 10
+Velocidades (m/min): drone=330, trator=150 | escala (m): 1000
+Grade: 8 x 8
+Pontos do campo: 30 | Pontos de estrada: 34
+Número de voos informado (K): 2
+Limite de arcos/visitas (maxVoos): 10
+Limite de tempo (tempoMaximoDeVoo): 60
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: True
+Sincronização durante voo: True
+Penalidade de cobertura: 500000
+Iterações: 49
+Colunas únicas: 264
+Tempo CG: 108.911 s
+Encerramento CG: Ausência de colunas negativas certificada
+Objetivo LP penalizado: 33.33333333333334
+Artificiais: 0.0
+Relaxação sem artificiais certificada (tolerância numérica): True
+Status mestre binário: 2
+Tempo mestre binário: 0.877 s
+Objetivo inteiro restrito: 42.65685424949238
+Limite inferior do mestre restrito: 42.65685424949238
+Gap do mestre restrito: 0.0
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K e recarga não são impostos pelo mestre de CG.
+Ordenação no mestre binário: False
+
+ROTAS (O = depósito artificial, não é uma coordenada física)
+Voo 1: O -> 44 -> 45 -> 37 -> 30 -> 29 -> 21 -> 14 -> 13 -> 12 -> O | custo 8.828427
+Voo 2: O -> 52 -> 51 -> 43 -> 35 -> 27 -> 26 -> 17 -> 18 -> 19 -> 20 -> O | custo 9.414214
+Voo 3: O -> 57 -> 49 -> 41 -> 42 -> 50 -> 58 -> O | custo 5.000000
+Voo 4: O -> 20 -> 21 -> 22 -> 30 -> 38 -> 46 -> 54 -> 53 -> 52 -> O | custo 8.000000
+Voo 5: O -> 12 -> 11 -> 10 -> 9 -> 17 -> 25 -> 33 -> 34 -> 27 -> 28 -> O | custo 9.414214
+Cobertura: 30/30
+Custo das operações: 40.656854
+Custo dos arcos X: 2.000000 unidades de grade
+X[44,O] = 1
+X[57,58] = 1
+X[O,28] = 1
+O balanço permite subciclos e não determina uma sequência global dos voos.

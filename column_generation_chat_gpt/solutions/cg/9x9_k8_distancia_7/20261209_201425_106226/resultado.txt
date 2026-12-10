@@ -1,0 +1,38 @@
+Método: cg
+Modo: distancia | Unidade: unidades de grade
+Distância máxima CG: 7
+Velocidades (m/min): drone=330, trator=150 | escala (m): 1000
+Grade: 9 x 9
+Pontos do campo: 42 | Pontos de estrada: 39
+Número de voos informado (K): 8
+Limite de arcos/visitas (maxVoos): 7
+Limite de tempo (tempoMaximoDeVoo): 60
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: True
+Sincronização durante voo: True
+Penalidade de cobertura: 500000
+Iterações: 5
+Colunas únicas: 11
+Tempo CG: 6.806 s
+Encerramento CG: Pricing sem nova coluna negativa, mas sem prova de otimalidade
+Objetivo LP penalizado: 5000055.414213562
+Artificiais: 10.0
+Relaxação sem artificiais certificada (tolerância numérica): False
+Status mestre binário: 3
+Tempo mestre binário: 0.002 s
+Objetivo inteiro restrito: None
+Limite inferior do mestre restrito: None
+Gap do mestre restrito: None
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K e recarga não são impostos pelo mestre de CG.
+
+ARCOS X DO MESTRE RELAXADO (valores positivos)
+X[2,1] = 1
+X[3,2] = 1
+X[35,26] = 1
+X[36,27] = 1
+X[67,76] = 1
+X[73,O] = 1
+X[O,78] = 1
+Nenhuma solução inteira encontrada no conjunto restrito de colunas.

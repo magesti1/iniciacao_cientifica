@@ -13,13 +13,11 @@ class ConfiguracaoCG:
     balancear: bool = True
     sincronizar_voo: bool = True
     penalidade_cobertura: float = 500000
-    penalidade_balanco: float = 10000
     tempo_mestre: float = 1800
     tempo_pricing: float = 120
     max_solucoes: int = 100
     max_iteracoes: int = 10000
     log_solver: bool = False
-    ordenar_mestre: bool = True
 
 
 COM_BALANCO = ConfiguracaoCG()
@@ -39,6 +37,7 @@ class ResultadoCG:
     motivo: str
     convergiu: bool
     tempo: float
+    fluxo_caminhao: dict[tuple[int, int], float] | None = None
 
     @property
     def relaxacao_original_certificada(self):
@@ -59,7 +58,7 @@ class ResultadoInteiro:
 
 
 def gerar_colunas(dados, config=COM_BALANCO):
-    if (config.penalidade_cobertura <= 0 or config.penalidade_balanco <= 0
+    if (config.penalidade_cobertura <= 0
             or min(config.tempo_mestre, config.tempo_pricing, config.max_iteracoes, config.max_solucoes) <= 0):
         raise ValueError('Penalidades, limites e quantidades devem ser positivos.')
     inicio = perf_counter()
@@ -70,7 +69,7 @@ def gerar_colunas(dados, config=COM_BALANCO):
     motivo = 'Limite de iterações'
     model, cobertura, balanco, vars_art = criar_mestre(
         dados, balancear=config.balancear, penalidade_cobertura=config.penalidade_cobertura,
-        penalidade_balanco=config.penalidade_balanco, limite_tempo=config.tempo_mestre, log=config.log_solver)
+        limite_tempo=config.tempo_mestre, log=config.log_solver)
     with model:
         for iteracao in range(1, config.max_iteracoes + 1):
             model.optimize()
@@ -109,8 +108,12 @@ def gerar_colunas(dados, config=COM_BALANCO):
                 artificiais = sum(var.X for var in vars_art)
             else:
                 objetivo, artificiais, valores = None, None, []
+        fluxo_caminhao = None
+        if config.balancear and objetivo is not None:
+            fluxo_caminhao = {arco: var.X for arco, var in model._x_caminhao.items()
+                              if var.X > EPS}
     resultado = ResultadoCG(dados, config, rotas, valores, objetivo, artificiais,
-                            iteracao, motivo, convergiu, perf_counter() - inicio)
+                            iteracao, motivo, convergiu, perf_counter() - inicio, fluxo_caminhao)
     print(motivo)
     if artificiais is not None and artificiais > EPS:
         print('Atenção: artificiais positivas; não é prova de inviabilidade do problema original.')
@@ -125,18 +128,14 @@ def resolver_mestre_binario(dados, resultado):
         raise ValueError('O resultado da CG pertence a outra instância.')
     inicio = perf_counter()
     config = resultado.config
-    model, y = criar_mestre_binario(dados, resultado.rotas, balancear=config.balancear,
-                                    limite_tempo=config.tempo_mestre, log=config.log_solver,
-                                    ordenar=config.ordenar_mestre)
+    model, y = criar_mestre_binario(dados, resultado.rotas, limite_tempo=config.tempo_mestre,
+                                    log=config.log_solver)
     with model:
-        if config.ordenar_mestre:
-            model.optimize(eliminar_subciclos_mestre)
-        else:
-            model.optimize()
+        model.optimize(eliminar_subciclos_mestre)
         objetivo = model.ObjVal if model.SolCount else None
         selecionadas = [resultado.rotas[r] for r in y if y[r].X > 0.5] if model.SolCount else []
         ordem, custo_transicoes = None, None
-        if model.SolCount and config.ordenar_mestre:
+        if model.SolCount:
             ativos = [a for a, var in model._x_rotas.items() if var.X > 0.5]
             ordem = extrair_ordem(ativos, [r for r in y if y[r].X > 0.5])
             selecionadas = [resultado.rotas[r] for r in ordem]
