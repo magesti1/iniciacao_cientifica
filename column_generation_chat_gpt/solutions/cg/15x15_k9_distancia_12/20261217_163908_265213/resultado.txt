@@ -1,0 +1,155 @@
+Método: cg
+Modo: distancia | Unidade: unidades de grade
+Distância máxima CG: 12
+Velocidades (m/min): drone=330, trator=150 | escala (m): 1000
+Grade: 15 x 15
+Pontos do campo: 156 | Pontos de estrada: 69
+Número de voos informado (K): 9
+Limite de arcos/visitas (maxVoos): 12
+Limite de tempo (tempoMaximoDeVoo): 60
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: True
+Sincronização durante voo: True
+Solver do pricing: labeling
+Penalidade de cobertura: 500000
+Iterações: 312
+Colunas únicas: 311
+Tempo CG: 188.633 s
+Encerramento CG: Labeling sem nova coluna negativa válida, sem prova de otimalidade
+Objetivo LP penalizado: 211.54125235694596
+Artificiais: 0.0
+Relaxação sem artificiais certificada (tolerância numérica): False
+Status mestre binário: 11
+Tempo mestre binário: 324.846 s
+Objetivo inteiro restrito: 474.8242243060207
+Limite inferior do mestre restrito: None
+Gap do mestre restrito: 0.46373070537639166
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K e recarga não são impostos pelo mestre de CG.
+
+ARCOS X DO MESTRE RELAXADO (valores positivos)
+X[8,O] = 0.0257042316957
+X[10,O] = 0.0148980592642
+X[44,O] = 0.00717266635785
+X[60,O] = 0.118670628257
+X[165,O] = 0.133243398667
+X[179,O] = 0.048573328546
+X[187,O] = 0.000141145516026
+X[211,O] = 0.122558306281
+X[220,O] = 0.529038235415
+X[O,22] = 0.0964860117967
+X[O,74] = 0.0534785986349
+X[O,90] = 0.0460039375764
+X[O,120] = 0.148528692423
+X[O,134] = 0.042869687229
+X[O,150] = 0.143576500852
+X[O,222] = 0.469056571488
+
+ROTAS (O = depósito artificial, não é uma coordenada física)
+Voo 1: O -> 12 -> 27 -> 26 -> 41 -> 40 -> 25 -> 10 -> O | custo 6.000000
+Voo 2: O -> 6 -> 21 -> 35 -> 49 -> 64 -> 63 -> 48 -> 33 -> 18 -> 3 -> O | custo 9.828427
+Voo 3: O -> 4 -> 19 -> 33 -> 48 -> 32 -> 17 -> 2 -> O | custo 6.828427
+Voo 4: O -> 30 -> 47 -> 62 -> 61 -> 60 -> O | custo 5.236068
+Voo 5: O -> 105 -> 91 -> 90 -> O | custo 2.414214
+Voo 6: O -> 105 -> 107 -> 92 -> 93 -> 78 -> 77 -> 76 -> 75 -> O | custo 8.000000
+Voo 7: O -> 45 -> 46 -> 31 -> 16 -> 15 -> O | custo 4.000000
+Voo 8: O -> 75 -> 76 -> 77 -> 78 -> 93 -> 108 -> 106 -> 105 -> O | custo 8.000000
+Voo 9: O -> 105 -> 106 -> 122 -> 123 -> 124 -> 139 -> 153 -> 152 -> 151 -> 150 -> O | custo 9.828427
+Voo 10: O -> 120 -> 121 -> 122 -> 138 -> 137 -> 150 -> O | custo 6.650282
+Voo 11: O -> 135 -> 136 -> 152 -> 166 -> 165 -> O | custo 4.828427
+Voo 12: O -> 195 -> 196 -> 181 -> 166 -> 165 -> O | custo 4.000000
+Voo 13: O -> 211 -> 196 -> 182 -> 168 -> 167 -> 180 -> O | custo 7.064495
+Voo 14: O -> 212 -> 197 -> 198 -> 213 -> O | custo 3.000000
+Voo 15: O -> 213 -> 198 -> 183 -> 199 -> 215 -> O | custo 4.828427
+Voo 16: O -> 213 -> 169 -> 184 -> 199 -> 214 -> O | custo 6.162278
+Voo 17: O -> 187 -> 186 -> 185 -> 169 -> 154 -> 155 -> 141 -> 142 -> O | custo 7.828427
+Voo 18: O -> 127 -> 126 -> 125 -> 140 -> 155 -> 156 -> 157 -> O | custo 6.000000
+Voo 19: O -> 157 -> 158 -> 173 -> 172 -> O | custo 3.000000
+Voo 20: O -> 172 -> 171 -> 170 -> 169 -> 154 -> 140 -> 126 -> 127 -> O | custo 7.828427
+Voo 21: O -> 127 -> 128 -> 130 -> 145 -> 144 -> 143 -> 142 -> O | custo 7.000000
+Voo 22: O -> 127 -> 128 -> 129 -> 112 -> O | custo 4.236068
+Voo 23: O -> 112 -> 111 -> 95 -> 80 -> 81 -> 82 -> O | custo 5.414214
+Voo 24: O -> 82 -> 83 -> 85 -> 70 -> 55 -> 54 -> 52 -> O | custo 8.000000
+Voo 25: O -> 67 -> 53 -> 54 -> 38 -> 37 -> O | custo 4.828427
+Voo 26: O -> 37 -> 38 -> 54 -> 69 -> 68 -> 67 -> O | custo 5.414214
+Voo 27: O -> 82 -> 100 -> 99 -> 97 -> O | custo 6.162278
+Voo 28: O -> 97 -> 96 -> 95 -> 80 -> 65 -> 66 -> 67 -> O | custo 6.000000
+Voo 29: O -> 82 -> 81 -> 80 -> 79 -> 64 -> 50 -> 36 -> 37 -> O | custo 7.828427
+Voo 30: O -> 37 -> 39 -> 54 -> 69 -> 67 -> O | custo 6.000000
+Voo 31: O -> 82 -> 83 -> 84 -> 85 -> 100 -> 115 -> 114 -> 113 -> 112 -> O | custo 8.000000
+Voo 32: O -> 97 -> 98 -> 113 -> 112 -> O | custo 3.000000
+Voo 33: O -> 112 -> 110 -> 109 -> 94 -> 79 -> 64 -> 65 -> 66 -> 51 -> 52 -> O | custo 10.000000
+Voo 34: O -> 5 -> 20 -> 35 -> 50 -> 49 -> 34 -> 3 -> O | custo 7.236068
+Voo 35: O -> 8 -> 23 -> 24 -> 9 -> O | custo 3.000000
+Voo 36: O -> 11 -> 26 -> 27 -> 28 -> 13 -> O | custo 4.000000
+Voo 37: O -> 44 -> 43 -> 42 -> 56 -> 71 -> 87 -> 88 -> 89 -> O | custo 7.828427
+Voo 38: O -> 89 -> 88 -> 104 -> O | custo 2.414214
+Voo 39: O -> 104 -> 117 -> 116 -> 101 -> 86 -> 87 -> 88 -> 89 -> O | custo 8.236068
+Voo 40: O -> 119 -> 118 -> 117 -> 102 -> 86 -> 72 -> 73 -> 74 -> O | custo 7.828427
+Voo 41: O -> 59 -> 58 -> 57 -> 72 -> 87 -> 88 -> 89 -> O | custo 6.000000
+Voo 42: O -> 104 -> 103 -> 118 -> 117 -> 132 -> 133 -> 134 -> O | custo 6.000000
+Voo 43: O -> 149 -> 148 -> 163 -> 164 -> O | custo 3.000000
+Voo 44: O -> 179 -> 178 -> 176 -> 175 -> 160 -> 145 -> 146 -> 149 -> O | custo 10.000000
+Voo 45: O -> 149 -> 148 -> 132 -> 134 -> O | custo 4.414214
+Voo 46: O -> 119 -> 118 -> 117 -> 131 -> 146 -> 147 -> 148 -> 164 -> O | custo 7.828427
+Voo 47: O -> 179 -> 178 -> 193 -> 208 -> 209 -> O | custo 4.000000
+Voo 48: O -> 221 -> 206 -> 191 -> 175 -> 174 -> 189 -> 203 -> 218 -> O | custo 7.828427
+Voo 49: O -> 220 -> 205 -> 190 -> 189 -> 204 -> 219 -> O | custo 5.000000
+Voo 50: O -> 216 -> 201 -> 200 -> 215 -> O | custo 3.000000
+Voo 51: O -> 202 -> 203 -> 188 -> 173 -> 174 -> 159 -> 160 -> 161 -> 162 -> 177 -> 192 -> 207 -> 222 -> O | custo 12.000000
+Cobertura: 156/156
+Custo das operações: 312.824224
+Ordem das colunas (índices a partir de zero): [230, 245, 52, 68, 66, 246, 244, 265, 228, 114, 133, 168, 48, 235, 174, 38, 142, 147, 237, 247, 170, 255, 288, 39, 282, 232, 138, 216, 207, 53, 169, 151, 254, 65, 236, 171, 47, 299, 271, 208, 107, 161, 211, 46, 110, 284, 234, 215, 192, 154, 13]
+Custo entre voos: 162.000000 unidades de grade
+Transição 10 -> 6: 8.000000
+Transição 3 -> 4: 2.000000
+Transição 2 -> 30: 8.000000
+Transição 60 -> 105: 6.000000
+Transição 90 -> 105: 2.000000
+Transição 75 -> 45: 4.000000
+Transição 15 -> 75: 8.000000
+Transição 105 -> 105: 0.000000
+Transição 150 -> 120: 4.000000
+Transição 150 -> 135: 2.000000
+Transição 165 -> 195: 4.000000
+Transição 165 -> 211: 8.000000
+Transição 180 -> 212: 8.000000
+Transição 213 -> 213: 0.000000
+Transição 215 -> 213: 4.000000
+Transição 214 -> 187: 10.000000
+Transição 142 -> 127: 2.000000
+Transição 157 -> 157: 0.000000
+Transição 172 -> 172: 0.000000
+Transição 127 -> 127: 0.000000
+Transição 142 -> 127: 2.000000
+Transição 112 -> 112: 0.000000
+Transição 82 -> 82: 0.000000
+Transição 52 -> 67: 2.000000
+Transição 37 -> 37: 0.000000
+Transição 67 -> 82: 2.000000
+Transição 97 -> 97: 0.000000
+Transição 67 -> 82: 2.000000
+Transição 37 -> 37: 0.000000
+Transição 67 -> 82: 2.000000
+Transição 112 -> 97: 2.000000
+Transição 112 -> 112: 0.000000
+Transição 52 -> 5: 10.000000
+Transição 3 -> 8: 10.000000
+Transição 9 -> 11: 4.000000
+Transição 13 -> 44: 6.000000
+Transição 89 -> 89: 0.000000
+Transição 104 -> 104: 0.000000
+Transição 89 -> 119: 4.000000
+Transição 74 -> 59: 2.000000
+Transição 89 -> 104: 2.000000
+Transição 134 -> 149: 2.000000
+Transição 164 -> 179: 2.000000
+Transição 149 -> 149: 0.000000
+Transição 134 -> 119: 2.000000
+Transição 164 -> 179: 2.000000
+Transição 209 -> 221: 8.000000
+Transição 218 -> 220: 4.000000
+Transição 219 -> 216: 6.000000
+Transição 215 -> 202: 6.000000
+Início e fim livres; depósito fictício tem custo zero.
