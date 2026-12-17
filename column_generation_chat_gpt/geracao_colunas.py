@@ -57,19 +57,41 @@ class ResultadoInteiro:
     custo_transicoes: float | None = None
 
 
-def gerar_colunas(dados, config=COM_BALANCO):
+def _criar_mestre_cg(dados, config):
     if (config.penalidade_cobertura <= 0
             or min(config.tempo_mestre, config.tempo_pricing, config.max_iteracoes, config.max_solucoes) <= 0):
         raise ValueError('Penalidades, limites e quantidades devem ser positivos.')
+    return criar_mestre(dados, balancear=config.balancear,
+                        penalidade_cobertura=config.penalidade_cobertura,
+                        limite_tempo=config.tempo_mestre, log=config.log_solver)
+
+
+def _precificar(dados, config, cobertura, balanco, *, coletar_solucoes=False):
+    pi = {i: restr.Pi for i, restr in cobertura.items()}
+    sigma = {i: restr.Pi for i, restr in balanco.items()}
+    pricing = resolver_subproblema(
+        dados, dados.custos_voo, pi, sigma, sincronizar_voo=config.sincronizar_voo,
+        limite_tempo=config.tempo_pricing, max_solucoes=config.max_solucoes,
+        log=config.log_solver, coletar_solucoes=coletar_solucoes)
+    return pricing, pi, sigma
+
+
+def resolver_primeiro_pricing(dados, config=COM_BALANCO):
+    model, cobertura, balanco, _ = _criar_mestre_cg(dados, config)
+    with model:
+        model.optimize()
+        if model.Status != GRB.OPTIMAL:
+            raise RuntimeError(f'Mestre inicial sem solução ótima para obter duais (status {model.Status}).')
+        return _precificar(dados, config, cobertura, balanco, coletar_solucoes=True)
+
+
+def gerar_colunas(dados, config=COM_BALANCO):
     inicio = perf_counter()
-    custos = dados.custos_voo
     rotas, vars_y, vistas = [], [], set()
     valores, objetivo, artificiais = [], None, None
     convergiu = False
     motivo = 'Limite de iterações'
-    model, cobertura, balanco, vars_art = criar_mestre(
-        dados, balancear=config.balancear, penalidade_cobertura=config.penalidade_cobertura,
-        limite_tempo=config.tempo_mestre, log=config.log_solver)
+    model, cobertura, balanco, vars_art = _criar_mestre_cg(dados, config)
     with model:
         for iteracao in range(1, config.max_iteracoes + 1):
             model.optimize()
@@ -80,11 +102,7 @@ def gerar_colunas(dados, config=COM_BALANCO):
             objetivo = model.ObjVal
             valores = [var.X for var in vars_y]
             artificiais = sum(var.X for var in vars_art)
-            pi = {i: restr.Pi for i, restr in cobertura.items()}
-            sigma = {i: restr.Pi for i, restr in balanco.items()}
-            pricing = resolver_subproblema(dados, custos, pi, sigma,
-                       sincronizar_voo=config.sincronizar_voo, limite_tempo=config.tempo_pricing,
-                       max_solucoes=config.max_solucoes, log=config.log_solver)
+            pricing, _, _ = _precificar(dados, config, cobertura, balanco)
             novas = [rota for rota in pricing.rotas if rota.nos not in vistas]
             print(f'Iteração {iteracao:03d} | LP {objetivo:.6f} | '
                   f'Artificiais {artificiais:.6g} | RC {pricing.melhor_custo} | '

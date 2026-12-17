@@ -24,6 +24,39 @@ python main.py --metodo cg --modo tempo --instancia 12 12 2 20 --velocidade-dron
 
 `python -m unittest -v test_modos` (8 testes de dados e CLI); `python -m compileall -q .`. Gurobipy não está instalado no ambiente de preparação: nenhuma otimização foi executada. Recomenda-se comparar o modo distância com o código antigo em instâncias pequenas e testar o modo tempo com log antes de substituir a versão de trabalho.
 
+## Exportar o primeiro pricing para o labeling
+
+```bash
+python column_generation_chat_gpt/main.py --metodo cg --modo distancia \
+  --instancia 5 4 2 10 --exportar-pricing
+```
+
+A opção resolve o mestre relaxado inicial para obter os duais, executa o
+pricing do Gurobi uma vez e grava `pricing.csv` na pasta do experimento.
+O CSV usa vírgula como separador e ponto decimal. A coluna `tipo` identifica
+cada registro.
+
+- `info` contém parâmetros em `chave,valor`, incluindo depósito, modo, limite
+  de voo, sincronização e status do Gurobi.
+- `arco` contém uma célula da matriz por par `origem,destino`, sem diagonal.
+  Use os registros com `permitido=1`. A coluna `custo_reduzido` é
+  `custo_voo + ajuste_dual`. `custo_trator` está disponível para pares de rua
+  e vale zero quando o lançamento e o recolhimento coincidem.
+- `solucao` contém uma solução encontrada pelo Gurobi no pool. A coluna
+  `rota` lista os nós separados por espaços, com o depósito nas duas pontas.
+  `custo_reduzido` é o custo recalculado da rota, e `objetivo_solver` é o
+  valor registrado pelo Gurobi para a solução.
+
+Para reproduzir o objetivo em **tempo com sincronização**, some os custos
+reduzidos dos arcos da rota e adicione
+`max(0, custo_trator(lancamento, recolhimento) - soma_custo_voo)`.
+O limite de voo se aplica ao máximo entre a soma de voo e o custo do
+caminhão. Em **distância com sincronização**, o custo do caminhão é um limite
+inferior para a soma de voo, e o objetivo reduzido é a soma dos custos
+reduzidos dos arcos. Em distância, o pricing também proíbe selecionar os
+dois sentidos de um mesmo arco. Com `--metodo cg-sem-sync`, use apenas a
+soma de voo como recurso e a soma dos custos reduzidos como objetivo.
+
 ## Mestre com balanço (`--metodo cg`)
 
 O mestre relaxado usa `X[i,j]` contínua e não negativa para representar

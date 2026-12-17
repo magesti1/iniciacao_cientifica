@@ -8,8 +8,9 @@ from resultados import pasta_experimento
 
 def executar(dados, args):
     if args.metodo in ('cg', 'cg-sem-balanco', 'cg-sem-sync'):
-        from geracao_colunas import COM_BALANCO, SEM_BALANCO, gerar_colunas, resolver_mestre_binario
-        from resultados import exportar_cg
+        from geracao_colunas import (COM_BALANCO, SEM_BALANCO, gerar_colunas,
+                                     resolver_mestre_binario, resolver_primeiro_pricing)
+        from resultados import exportar_cg, exportar_pricing_csv
         config = COM_BALANCO if args.metodo == 'cg' else SEM_BALANCO
         if args.metodo == 'cg-sem-sync':
             config = replace(config, sincronizar_voo=False)
@@ -21,6 +22,14 @@ def executar(dados, args):
             if valor is not None:
                 alteracoes[campo] = valor
         config = replace(config, **alteracoes)
+        if args.exportar_pricing:
+            pricing, pi, sigma = resolver_primeiro_pricing(dados, config)
+            pasta = pasta_experimento(args.saida, dados, f'{args.metodo}-pricing')
+            caminho = pasta / 'pricing.csv'
+            exportar_pricing_csv(dados, config, pricing, pi, sigma, caminho)
+            print(f'Pricing: {len(pricing.solucoes)} solução(ões) no pool, status {pricing.status}')
+            print(f'CSV: {caminho.resolve()}')
+            return
         resultado = gerar_colunas(dados, config)
         inteiro = resolver_mestre_binario(dados, resultado)
         exportar_cg(dados, inteiro, args.saida, metodo=args.metodo)
@@ -73,6 +82,8 @@ def criar_parser():
     parser.add_argument('--tempo-inicial', type=float)
     parser.add_argument('--max-iteracoes', type=int)
     parser.add_argument('--pool', type=int)
+    parser.add_argument('--exportar-pricing', action='store_true',
+                        help='Executa apenas o primeiro pricing e exporta a matriz e as soluções em CSV.')
     parser.add_argument('--sem-mip-start', action='store_true')
     parser.add_argument('--depot-estrito', action='store_true', help='No modelo direto, proíbe arcos entre O e campo.')
     parser.add_argument('--log-solver', action='store_true')
@@ -82,6 +93,8 @@ def criar_parser():
 def main():
     parser = criar_parser()
     args = parser.parse_args()
+    if args.exportar_pricing and args.metodo in ('direto', 'enumerar'):
+        parser.error('--exportar-pricing requer cg, cg-sem-balanco ou cg-sem-sync.')
 
     def rodar(numeros):
         dados = DadosProblema(*numeros, alpha=args.alpha, T_c=args.recarga,

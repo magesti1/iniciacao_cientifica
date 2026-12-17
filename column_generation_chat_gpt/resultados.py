@@ -1,10 +1,61 @@
 """Relatórios e imagens comuns a todos os métodos; não desenha o depósito fictício."""
+import csv
 from collections import deque
 from datetime import datetime
 from math import hypot
 from pathlib import Path
 from textwrap import wrap
 from dados_problema import getCoords, isHorizontal, isVertical
+
+
+def exportar_pricing_csv(dados, config, pricing, pi, sigma, caminho):
+    """Grava a matriz em formato longo e as soluções do pool no mesmo CSV."""
+    from pricing import ajustes_duais_arcos
+
+    O = dados.depot
+    ruas = set(dados.R)
+    custos = dados.custos_voo
+    ajustes = ajustes_duais_arcos(dados, pi, sigma)
+    campos = ('tipo', 'chave', 'valor', 'origem', 'destino', 'permitido',
+              'custo_voo', 'ajuste_dual', 'custo_reduzido', 'custo_trator',
+              'custo_operacao', 'objetivo_solver', 'rota')
+    metadados = {
+        'iteracao': 1,
+        'modo': dados.modo,
+        'unidade': dados.unidade,
+        'deposito': O,
+        'limite_voo': dados.limite_voo,
+        'sincronizar_voo': int(config.sincronizar_voo),
+        'proibir_arcos_opostos': int(dados.modo == 'distancia'),
+        'status_pricing': pricing.status,
+        'melhor_objetivo_solver': pricing.melhor_custo,
+        'limite_inferior_pricing': pricing.limite_inferior,
+        'numero_solucoes': len(pricing.solucoes),
+    }
+    with Path(caminho).open('w', encoding='utf-8', newline='') as arquivo:
+        writer = csv.DictWriter(arquivo, fieldnames=campos)
+        writer.writeheader()
+        for chave, valor in metadados.items():
+            writer.writerow(dict(tipo='info', chave=chave, valor=valor))
+        for i in dados.nodes:
+            for j in dados.nodes:
+                if i == j:
+                    continue
+                permitido = (i != O or j in ruas) and (j != O or i in ruas)
+                custo_voo = custos[i, j]
+                ajuste_dual = ajustes.get((i, j), 0)
+                custo_trator = dados.custo_trator(i, j) if i in ruas and j in ruas else None
+                writer.writerow(dict(tipo='arco', origem=i, destino=j, permitido=int(permitido),
+                                     custo_voo=custo_voo, ajuste_dual=ajuste_dual,
+                                     custo_reduzido=custo_voo + ajuste_dual,
+                                     custo_trator=custo_trator))
+        for k, (rota, objetivo_solver) in enumerate(pricing.solucoes, 1):
+            writer.writerow(dict(tipo='solucao', chave=k, origem=rota.inicio, destino=rota.fim,
+                                 custo_voo=sum(custos[i, j] for i, j in zip(rota.nos, rota.nos[1:])),
+                                 custo_trator=dados.custo_trator(rota.inicio, rota.fim),
+                                 custo_operacao=rota.custo, objetivo_solver=objetivo_solver,
+                                 custo_reduzido=rota.custo_reduzido(pi, sigma),
+                                 rota=' '.join(map(str, (O, *rota.nos, O)))))
 
 
 def pasta_experimento(base, dados, metodo):

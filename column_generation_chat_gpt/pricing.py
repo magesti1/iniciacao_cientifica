@@ -1,5 +1,5 @@
 """Subproblema comum às duas versões de geração de colunas."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import inf
 from gurobipy import Model, GRB, quicksum
 from rotas import Rota, extrair_rota, subtour
@@ -13,6 +13,7 @@ class ResultadoPricing:
     status: int
     melhor_custo: float | None
     limite_inferior: float | None
+    solucoes: list[tuple[Rota, float]] = field(default_factory=list)
 
     @property
     def sem_colunas_negativas(self):
@@ -37,12 +38,22 @@ def subtourelim(model, where):
             model.cbLazy(saida >= visita)
 
 
+def ajustes_duais_arcos(dados, pi, sigma):
+    O = dados.depot
+    ajustes = {(i, j): -pi.get(j, 0) for j in dados.V for i in dados.nodes if i != j}
+    for i in dados.R:
+        ajustes[O, i] = -sigma.get(i, 0)
+        ajustes[i, O] = sigma.get(i, 0)
+    return ajustes
+
+
 def resolver_subproblema(dados, custos, pi, sigma=None, *, sincronizar_voo=True,
-                        limite_tempo=120, max_solucoes=100, log=False):
-    R, V, O, nos = dados.R, dados.V, dados.depot, dados.nodes
+                        limite_tempo=120, max_solucoes=100, log=False, coletar_solucoes=False):
+    R, O, nos = dados.R, dados.depot, dados.nodes
     pi = pi or {}
     sigma = sigma or {}
     arcos = [(i, j) for i in nos for j in nos if i != j]
+    ajustes = ajustes_duais_arcos(dados, pi, sigma)
     with Model('subproblema') as model:
         x = model.addVars(arcos, vtype=GRB.BINARY, name='x')
         total = model.addVar(lb=0, ub=dados.limite_voo, name='custoTotal')
@@ -50,8 +61,8 @@ def resolver_subproblema(dados, custos, pi, sigma=None, *, sincronizar_voo=True,
         model.Params.LazyConstraints = 1
         model.Params.TimeLimit = limite_tempo
         model.Params.PoolSolutions = max_solucoes
-        model.setObjective(total - quicksum(pi[i] * x.sum('*', i) for i in V)
-                           - quicksum(sigma.get(i, 0) * (x[O, i] - x[i, O]) for i in R),
+        model.setObjective(total + quicksum(ajuste * x[arco]
+                                            for arco, ajuste in ajustes.items() if ajuste),
                            GRB.MINIMIZE)
 
         # A rota sai e retorna por uma rua; O é um nó artificial.
@@ -87,11 +98,14 @@ def resolver_subproblema(dados, custos, pi, sigma=None, *, sincronizar_voo=True,
                         GRB.SOLUTION_LIMIT):
             limite = model.ObjBound
         rotas = {}
+        solucoes = []
         for k in range(model.SolCount):
             model.Params.SolutionNumber = k
             arcos_ativos = [(i, j) for i, j in arcos if x[i, j].Xn > 0.5]
             rota = extrair_rota(arcos_ativos, O, custos)
             rota = Rota(rota.nos, dados.custo_operacao(rota.nos, sincronizar_voo))
+            if coletar_solucoes:
+                solucoes.append((rota, model.PoolObjVal))
             if rota.custo_reduzido(pi, sigma) < -EPS:
                 rotas[rota.nos] = rota
-        return ResultadoPricing(list(rotas.values()), status, melhor, limite)
+        return ResultadoPricing(list(rotas.values()), status, melhor, limite, solucoes)
