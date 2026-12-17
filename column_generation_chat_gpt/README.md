@@ -24,6 +24,20 @@ python main.py --metodo cg --modo tempo --instancia 12 12 2 20 --velocidade-dron
 
 `python -m unittest -v test_modos` (8 testes de dados e CLI); `python -m compileall -q .`. Gurobipy não está instalado no ambiente de preparação: nenhuma otimização foi executada. Recomenda-se comparar o modo distância com o código antigo em instâncias pequenas e testar o modo tempo com log antes de substituir a versão de trabalho.
 
+## Pricing com labeling
+
+O pricing padrão de `cg`, `cg-sem-balanco` e `cg-sem-sync` usa a cópia de
+`labeling_algorithm.cpp` desta pasta. O Python compila a cópia com `g++` uma
+vez por instância. A cada iteração, grava um CSV temporário com os duais atuais
+e lê as rotas emitidas pelo C++.
+
+O Python recalcula o custo reduzido das candidatas. A cada iteração, adiciona
+no máximo uma rota, a de menor custo reduzido entre as novas rotas elementares,
+viáveis e com custo reduzido negativo. Quando o labeling para de produzir
+novas colunas, o encerramento fica registrado sem certificado de otimalidade.
+Use `--solver-pricing gurobi` para executar o pricing pelo modelo de
+programação inteira.
+
 ## Exportar o primeiro pricing para o labeling
 
 ```bash
@@ -32,7 +46,8 @@ python column_generation_chat_gpt/main.py --metodo cg --modo distancia \
 ```
 
 A opção resolve o mestre relaxado inicial para obter os duais, executa o
-pricing do Gurobi uma vez e grava `pricing.csv` na pasta do experimento.
+pricing de referência do Gurobi uma vez e grava `pricing.csv` na pasta do
+experimento.
 O CSV usa vírgula como separador e ponto decimal. A coluna `tipo` identifica
 cada registro.
 

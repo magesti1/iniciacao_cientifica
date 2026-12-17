@@ -1,0 +1,63 @@
+Método: cg
+Modo: distancia | Unidade: unidades de grade
+Distância máxima CG: 8
+Velocidades (m/min): drone=330, trator=150 | escala (m): 1000
+Grade: 7 x 7
+Pontos do campo: 20 | Pontos de estrada: 29
+Número de voos informado (K): 2
+Limite de arcos/visitas (maxVoos): 8
+Limite de tempo (tempoMaximoDeVoo): 60
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: True
+Sincronização durante voo: True
+Solver do pricing: labeling
+Penalidade de cobertura: 500000
+Iterações: 31
+Colunas únicas: 64
+Tempo CG: 2.454 s
+Encerramento CG: Labeling sem nova coluna negativa válida, sem prova de otimalidade
+Objetivo LP penalizado: 28.221404520791033
+Artificiais: 0.0
+Relaxação sem artificiais certificada (tolerância numérica): False
+Status mestre binário: 11
+Tempo mestre binário: 7.491 s
+Objetivo inteiro restrito: 58.65685424949238
+Limite inferior do mestre restrito: None
+Gap do mestre restrito: 0.26926187379809563
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K e recarga não são impostos pelo mestre de CG.
+
+ARCOS X DO MESTRE RELAXADO (valores positivos)
+X[13,O] = 0.416666666667
+X[17,O] = 0.166666666667
+X[20,O] = 0.166666666667
+X[24,O] = 0.25
+X[O,10] = 0.25
+X[O,27] = 0.416666666667
+X[O,34] = 0.166666666667
+X[O,38] = 0.166666666667
+
+ROTAS (O = depósito artificial, não é uma coordenada física)
+Voo 1: O -> 13 -> 12 -> 19 -> 20 -> O | custo 3.000000
+Voo 2: O -> 20 -> 19 -> 26 -> 33 -> 34 -> O | custo 4.000000
+Voo 3: O -> 47 -> 40 -> 39 -> 46 -> O | custo 3.000000
+Voo 4: O -> 31 -> 32 -> 25 -> 24 -> O | custo 3.000000
+Voo 5: O -> 24 -> 23 -> 16 -> 15 -> 9 -> 10 -> O | custo 5.414214
+Voo 6: O -> 10 -> 11 -> 18 -> 17 -> O | custo 3.000000
+Voo 7: O -> 7 -> 8 -> 9 -> 16 -> 22 -> 21 -> O | custo 5.414214
+Voo 8: O -> 21 -> 22 -> 30 -> 37 -> 36 -> 35 -> O | custo 5.414214
+Voo 9: O -> 35 -> 29 -> 28 -> O | custo 2.414214
+Cobertura: 20/20
+Custo das operações: 34.656854
+Ordem das colunas (índices a partir de zero): [26, 0, 43, 52, 54, 41, 17, 33, 40]
+Custo entre voos: 24.000000 unidades de grade
+Transição 20 -> 20: 0.000000
+Transição 34 -> 47: 6.000000
+Transição 46 -> 31: 6.000000
+Transição 24 -> 24: 0.000000
+Transição 10 -> 10: 0.000000
+Transição 17 -> 7: 12.000000
+Transição 21 -> 21: 0.000000
+Transição 35 -> 35: 0.000000
+Início e fim livres; depósito fictício tem custo zero.

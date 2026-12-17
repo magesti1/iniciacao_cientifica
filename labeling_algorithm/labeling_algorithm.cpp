@@ -156,6 +156,7 @@ void tDominaOuDominado(int v, Label &T)
     }
 }
 
+
 bool caminhaoConsegue(Label &T)
 {
     int initial_node;
@@ -168,6 +169,7 @@ bool caminhaoConsegue(Label &T)
     if(matrizAdj[initial_node][T.node].custo_trator > T.time_consumed) return false;
     else return true;
 }
+
 
 int main(int argc, char *argv[])
 {
@@ -216,7 +218,7 @@ int main(int argc, char *argv[])
                 T.reduced_cost = Q->reduced_cost + w.reduced_cost; 
                 T.time_consumed = total_time;
                 if(isCampo(Q->node) && isRua(T.node))
-                    if(!caminhaoConsegue(T)) continue; 
+                   if(!caminhaoConsegue(T)) continue; 
 
                 tDominaOuDominado(w.no, T);
                 if(T.ativo)

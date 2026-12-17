@@ -14,7 +14,7 @@ def executar(dados, args):
         config = COM_BALANCO if args.metodo == 'cg' else SEM_BALANCO
         if args.metodo == 'cg-sem-sync':
             config = replace(config, sincronizar_voo=False)
-        alteracoes = {'log_solver': args.log_solver}
+        alteracoes = {'log_solver': args.log_solver, 'solver_pricing': args.solver_pricing}
         for argumento, campo in [('penalidade', 'penalidade_cobertura'),
                                   ('tempo_mestre', 'tempo_mestre'), ('tempo_pricing', 'tempo_pricing'),
                                   ('max_iteracoes', 'max_iteracoes'), ('pool', 'max_solucoes')]:
@@ -26,7 +26,7 @@ def executar(dados, args):
             pricing, pi, sigma = resolver_primeiro_pricing(dados, config)
             pasta = pasta_experimento(args.saida, dados, f'{args.metodo}-pricing')
             caminho = pasta / 'pricing.csv'
-            exportar_pricing_csv(dados, config, pricing, pi, sigma, caminho)
+            exportar_pricing_csv(dados, config, pi, sigma, caminho, pricing=pricing)
             print(f'Pricing: {len(pricing.solucoes)} solução(ões) no pool, status {pricing.status}')
             print(f'CSV: {caminho.resolve()}')
             return
@@ -82,8 +82,10 @@ def criar_parser():
     parser.add_argument('--tempo-inicial', type=float)
     parser.add_argument('--max-iteracoes', type=int)
     parser.add_argument('--pool', type=int)
+    parser.add_argument('--solver-pricing', choices=['labeling', 'gurobi'], default='labeling',
+                        help='Solver do subproblema durante a geração de colunas.')
     parser.add_argument('--exportar-pricing', action='store_true',
-                        help='Executa apenas o primeiro pricing e exporta a matriz e as soluções em CSV.')
+                        help='Exporta a matriz e as soluções do primeiro pricing de referência (Gurobi).')
     parser.add_argument('--sem-mip-start', action='store_true')
     parser.add_argument('--depot-estrito', action='store_true', help='No modelo direto, proíbe arcos entre O e campo.')
     parser.add_argument('--log-solver', action='store_true')

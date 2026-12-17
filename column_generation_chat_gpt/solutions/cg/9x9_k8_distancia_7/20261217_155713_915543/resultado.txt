@@ -1,0 +1,74 @@
+Método: cg
+Modo: distancia | Unidade: unidades de grade
+Distância máxima CG: 7
+Velocidades (m/min): drone=330, trator=150 | escala (m): 1000
+Grade: 9 x 9
+Pontos do campo: 42 | Pontos de estrada: 39
+Número de voos informado (K): 8
+Limite de arcos/visitas (maxVoos): 7
+Limite de tempo (tempoMaximoDeVoo): 60
+Alpha: 2 | T_c: 1
+Geometria corrigida: False
+Balanço no mestre: True
+Sincronização durante voo: True
+Solver do pricing: labeling
+Penalidade de cobertura: 500000
+Iterações: 84
+Colunas únicas: 83
+Tempo CG: 4.210 s
+Encerramento CG: Labeling sem nova coluna negativa válida, sem prova de otimalidade
+Objetivo LP penalizado: 58.51532070931516
+Artificiais: 0.0
+Relaxação sem artificiais certificada (tolerância numérica): False
+Status mestre binário: 2
+Tempo mestre binário: 19.500 s
+Objetivo inteiro restrito: 98.72792206135786
+Limite inferior do mestre restrito: 98.72792206135786
+Gap do mestre restrito: 0.0
+O mestre binário usa somente as colunas geradas; não é Branch-and-Price.
+K e recarga não são impostos pelo mestre de CG.
+
+ARCOS X DO MESTRE RELAXADO (valores positivos)
+X[31,O] = 0.25
+X[40,O] = 0.25
+X[73,O] = 0.3
+X[74,O] = 0.2
+X[O,78] = 1
+
+ROTAS (O = depósito artificial, não é uma coordenada física)
+Voo 1: O -> 63 -> 64 -> 55 -> 54 -> O | custo 3.000000
+Voo 2: O -> 54 -> 55 -> 46 -> 37 -> 36 -> O | custo 4.000000
+Voo 3: O -> 36 -> 46 -> 38 -> 29 -> 28 -> 18 -> O | custo 6.242641
+Voo 4: O -> 18 -> 19 -> 10 -> 9 -> O | custo 3.000000
+Voo 5: O -> 1 -> 10 -> 20 -> 2 -> O | custo 4.414214
+Voo 6: O -> 2 -> 11 -> 12 -> 3 -> O | custo 3.000000
+Voo 7: O -> 13 -> 14 -> 23 -> 32 -> 31 -> O | custo 4.000000
+Voo 8: O -> 22 -> 21 -> 30 -> 39 -> 40 -> O | custo 4.000000
+Voo 9: O -> 40 -> 41 -> 50 -> 49 -> O | custo 3.000000
+Voo 10: O -> 49 -> 48 -> 57 -> 66 -> 67 -> O | custo 4.000000
+Voo 11: O -> 75 -> 65 -> 56 -> 47 -> 57 -> 67 -> O | custo 6.242641
+Voo 12: O -> 67 -> 68 -> 59 -> 50 -> 51 -> 60 -> 69 -> 78 -> O | custo 7.000000
+Voo 13: O -> 71 -> 70 -> 61 -> 52 -> 53 -> O | custo 4.000000
+Voo 14: O -> 35 -> 34 -> 43 -> 44 -> O | custo 3.000000
+Voo 15: O -> 44 -> 52 -> 42 -> 33 -> 24 -> 25 -> 26 -> O | custo 6.828427
+Voo 16: O -> 7 -> 16 -> 15 -> 6 -> O | custo 3.000000
+Cobertura: 42/42
+Custo das operações: 68.727922
+Ordem das colunas (índices a partir de zero): [73, 0, 38, 48, 29, 30, 42, 3, 34, 5, 58, 6, 44, 8, 11, 1]
+Custo entre voos: 30.000000 unidades de grade
+Transição 54 -> 54: 0.000000
+Transição 36 -> 36: 0.000000
+Transição 18 -> 18: 0.000000
+Transição 9 -> 1: 4.000000
+Transição 2 -> 2: 0.000000
+Transição 3 -> 13: 4.000000
+Transição 31 -> 22: 2.000000
+Transição 40 -> 40: 0.000000
+Transição 49 -> 49: 0.000000
+Transição 67 -> 75: 4.000000
+Transição 67 -> 67: 0.000000
+Transição 78 -> 71: 6.000000
+Transição 53 -> 35: 4.000000
+Transição 44 -> 44: 0.000000
+Transição 26 -> 7: 6.000000
+Início e fim livres; depósito fictício tem custo zero.

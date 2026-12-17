@@ -1,6 +1,7 @@
 """Testes de integração: executar em ambiente com licença Gurobi."""
 import unittest
 from dataclasses import replace
+from shutil import which
 from dados_problema import DadosProblema
 
 try:
@@ -36,7 +37,8 @@ class TestGurobi(unittest.TestCase):
         for config in [COM_BALANCO, SEM_BALANCO, replace(SEM_BALANCO, sincronizar_voo=False)]:
             with self.subTest(config=config):
                 d = DadosProblema(4, 3, 1, 4, alpha=0, modo='distancia')
-                resultado = gerar_colunas(d, replace(config, tempo_mestre=30, tempo_pricing=30))
+                resultado = gerar_colunas(d, replace(config, tempo_mestre=30, tempo_pricing=30,
+                                                     solver_pricing='gurobi'))
                 self.assertTrue(resultado.relaxacao_original_certificada)
                 self.assertAlmostEqual(resultado.objetivo, 2, places=5)
                 self.assertEqual(len(resultado.rotas), len({r.nos for r in resultado.rotas}))
@@ -44,6 +46,22 @@ class TestGurobi(unittest.TestCase):
                 self.assertIsNotNone(inteiro.objetivo)
                 self.assertEqual(set(d.V), {i for r in inteiro.selecionadas for i in r.nos} & set(d.V))
                 self.assertIsNotNone(inteiro.ordem)
+
+    @unittest.skipUnless(which('g++'), 'g++ não instalado')
+    def test_cg_com_pricing_labeling(self):
+        from geracao_colunas import COM_BALANCO, gerar_colunas, resolver_mestre_binario
+
+        dados = DadosProblema(5, 4, 2, 10, modo='distancia')
+        config = replace(COM_BALANCO, max_iteracoes=20, tempo_mestre=15, tempo_pricing=15)
+        resultado = gerar_colunas(dados, config)
+        self.assertGreater(resultado.iteracoes, 1)
+        self.assertAlmostEqual(resultado.artificiais, 0)
+        self.assertFalse(resultado.relaxacao_original_certificada)
+        self.assertTrue(all(len(r.nos) == len(set(r.nos)) for r in resultado.rotas))
+        inteiro = resolver_mestre_binario(dados, resultado)
+        self.assertEqual(inteiro.status, gp.GRB.OPTIMAL)
+        self.assertEqual(set(dados.V),
+                         {i for r in inteiro.selecionadas for i in r.nos} & set(dados.V))
 
     def test_fluxo_caminhao_no_mestre_relaxado_com_balanco(self):
         from mestre import adicionar_coluna, criar_mestre

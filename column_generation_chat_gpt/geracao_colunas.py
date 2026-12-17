@@ -1,10 +1,12 @@
 """Motor de geração de colunas: sem estado global e com status explícitos."""
+from contextlib import ExitStack
 from dataclasses import dataclass, replace
 from time import perf_counter
 from gurobipy import GRB
 from mestre import criar_mestre, adicionar_coluna, criar_mestre_binario, eliminar_subciclos_mestre
 from ordenacao import extrair_ordem
 from pricing import EPS, resolver_subproblema
+from pricing_labeling import preparar_labeling, resolver_subproblema_labeling
 from rotas import Rota
 
 
@@ -18,6 +20,7 @@ class ConfiguracaoCG:
     max_solucoes: int = 100
     max_iteracoes: int = 10000
     log_solver: bool = False
+    solver_pricing: str = 'labeling'
 
 
 COM_BALANCO = ConfiguracaoCG()
@@ -58,6 +61,8 @@ class ResultadoInteiro:
 
 
 def _criar_mestre_cg(dados, config):
+    if config.solver_pricing not in ('labeling', 'gurobi'):
+        raise ValueError('O solver do pricing deve ser labeling ou gurobi.')
     if (config.penalidade_cobertura <= 0
             or min(config.tempo_mestre, config.tempo_pricing, config.max_iteracoes, config.max_solucoes) <= 0):
         raise ValueError('Penalidades, limites e quantidades devem ser positivos.')
@@ -66,17 +71,22 @@ def _criar_mestre_cg(dados, config):
                         limite_tempo=config.tempo_mestre, log=config.log_solver)
 
 
-def _precificar(dados, config, cobertura, balanco, *, coletar_solucoes=False):
+def _precificar(dados, config, cobertura, balanco, *, coletar_solucoes=False,
+               executavel_labeling=None):
     pi = {i: restr.Pi for i, restr in cobertura.items()}
     sigma = {i: restr.Pi for i, restr in balanco.items()}
-    pricing = resolver_subproblema(
-        dados, dados.custos_voo, pi, sigma, sincronizar_voo=config.sincronizar_voo,
-        limite_tempo=config.tempo_pricing, max_solucoes=config.max_solucoes,
-        log=config.log_solver, coletar_solucoes=coletar_solucoes)
+    if executavel_labeling is None:
+        pricing = resolver_subproblema(
+            dados, dados.custos_voo, pi, sigma, sincronizar_voo=config.sincronizar_voo,
+            limite_tempo=config.tempo_pricing, max_solucoes=config.max_solucoes,
+            log=config.log_solver, coletar_solucoes=coletar_solucoes)
+    else:
+        pricing = resolver_subproblema_labeling(executavel_labeling, dados, config, pi, sigma)
     return pricing, pi, sigma
 
 
 def resolver_primeiro_pricing(dados, config=COM_BALANCO):
+    """Executa o pricing de referência do Gurobi para a exportação de diagnóstico."""
     model, cobertura, balanco, _ = _criar_mestre_cg(dados, config)
     with model:
         model.optimize()
@@ -92,7 +102,10 @@ def gerar_colunas(dados, config=COM_BALANCO):
     convergiu = False
     motivo = 'Limite de iterações'
     model, cobertura, balanco, vars_art = _criar_mestre_cg(dados, config)
-    with model:
+    with model, ExitStack() as recursos:
+        executavel = (recursos.enter_context(preparar_labeling())
+                      if config.solver_pricing == 'labeling' else None)
+        limite_novas = 1 if executavel is not None else config.max_solucoes
         for iteracao in range(1, config.max_iteracoes + 1):
             model.optimize()
             if model.Status != GRB.OPTIMAL:
@@ -102,15 +115,21 @@ def gerar_colunas(dados, config=COM_BALANCO):
             objetivo = model.ObjVal
             valores = [var.X for var in vars_y]
             artificiais = sum(var.X for var in vars_art)
-            pricing, _, _ = _precificar(dados, config, cobertura, balanco)
-            novas = [rota for rota in pricing.rotas if rota.nos not in vistas]
+            pricing, _, _ = _precificar(dados, config, cobertura, balanco,
+                                        executavel_labeling=executavel)
+            novas = [rota for rota in pricing.rotas if rota.nos not in vistas][:limite_novas]
             print(f'Iteração {iteracao:03d} | LP {objetivo:.6f} | '
                   f'Artificiais {artificiais:.6g} | RC {pricing.melhor_custo} | '
                   f'Novas {len(novas)} | Total {len(rotas)} | Pricing status {pricing.status}')
             if not novas:
                 convergiu = pricing.sem_colunas_negativas
-                motivo = ('Ausência de colunas negativas certificada' if convergiu else
-                          'Pricing sem nova coluna negativa, mas sem prova de otimalidade')
+                if executavel is not None and pricing.status == GRB.TIME_LIMIT:
+                    motivo = 'Labeling atingiu o limite de tempo sem nova coluna negativa'
+                elif executavel is not None:
+                    motivo = 'Labeling sem nova coluna negativa válida, sem prova de otimalidade'
+                else:
+                    motivo = ('Ausência de colunas negativas certificada' if convergiu else
+                              'Pricing sem nova coluna negativa, mas sem prova de otimalidade')
                 break
             for rota in novas:
                 vars_y.append(adicionar_coluna(model, rota, len(rotas), cobertura, balanco))

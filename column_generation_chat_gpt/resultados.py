@@ -8,8 +8,8 @@ from textwrap import wrap
 from dados_problema import getCoords, isHorizontal, isVertical
 
 
-def exportar_pricing_csv(dados, config, pricing, pi, sigma, caminho):
-    """Grava a matriz em formato longo e as soluções do pool no mesmo CSV."""
+def exportar_pricing_csv(dados, config, pi, sigma, caminho, *, pricing=None):
+    """Grava a matriz em formato longo e, quando fornecidas, as soluções."""
     from pricing import ajustes_duais_arcos
 
     O = dados.depot
@@ -27,11 +27,14 @@ def exportar_pricing_csv(dados, config, pricing, pi, sigma, caminho):
         'limite_voo': dados.limite_voo,
         'sincronizar_voo': int(config.sincronizar_voo),
         'proibir_arcos_opostos': int(dados.modo == 'distancia'),
-        'status_pricing': pricing.status,
-        'melhor_objetivo_solver': pricing.melhor_custo,
-        'limite_inferior_pricing': pricing.limite_inferior,
-        'numero_solucoes': len(pricing.solucoes),
     }
+    solucoes = []
+    if pricing is not None:
+        solucoes = pricing.solucoes
+        metadados.update(status_pricing=pricing.status,
+                         melhor_objetivo_solver=pricing.melhor_custo,
+                         limite_inferior_pricing=pricing.limite_inferior,
+                         numero_solucoes=len(solucoes))
     with Path(caminho).open('w', encoding='utf-8', newline='') as arquivo:
         writer = csv.DictWriter(arquivo, fieldnames=campos)
         writer.writeheader()
@@ -49,7 +52,7 @@ def exportar_pricing_csv(dados, config, pricing, pi, sigma, caminho):
                                      custo_voo=custo_voo, ajuste_dual=ajuste_dual,
                                      custo_reduzido=custo_voo + ajuste_dual,
                                      custo_trator=custo_trator))
-        for k, (rota, objetivo_solver) in enumerate(pricing.solucoes, 1):
+        for k, (rota, objetivo_solver) in enumerate(solucoes, 1):
             writer.writerow(dict(tipo='solucao', chave=k, origem=rota.inicio, destino=rota.fim,
                                  custo_voo=sum(custos[i, j] for i, j in zip(rota.nos, rota.nos[1:])),
                                  custo_trator=dados.custo_trator(rota.inicio, rota.fim),
@@ -356,6 +359,7 @@ def exportar_cg(dados, inteiro, base, *, metodo):
     linhas = _cabecalho(dados, metodo)
     linhas += [f'Balanço no mestre: {cg.config.balancear}',
                f'Sincronização durante voo: {cg.config.sincronizar_voo}',
+               f'Solver do pricing: {cg.config.solver_pricing}',
                f'Penalidade de cobertura: {cg.config.penalidade_cobertura}',
                f'Iterações: {cg.iteracoes}', f'Colunas únicas: {len(cg.rotas)}',
                f'Tempo CG: {cg.tempo:.3f} s', f'Encerramento CG: {cg.motivo}',
